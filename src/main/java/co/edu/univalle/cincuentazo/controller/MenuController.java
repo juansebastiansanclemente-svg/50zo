@@ -76,7 +76,7 @@ public class MenuController {
      * @param title the alert window title
      * @param message the descriptive error message
      */
-    private  void showAlert(String title, String message) {
+    private void showAlert(String title, String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle(title);
         alert.setHeaderText(null);

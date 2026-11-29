@@ -1,5 +1,7 @@
 # Cincuentazo (50zo)
 
+[![CI](https://github.com/juansebastiansanclemente-svg/50zo/actions/workflows/ci.yml/badge.svg)](https://github.com/juansebastiansanclemente-svg/50zo/actions/workflows/ci.yml)
+
 Juego de cartas **Cincuentazo** implementado en Java 17 con JavaFX 17 y Maven.
 El objetivo es sumar 50 puntos en la mesa sin pasarse: las figuras (J, Q, K) restan 10,
 el 9 vale 0 y el As puede valer 1 o 10.
