@@ -2,15 +2,18 @@ package co.edu.univalle.cincuentazo.controller;
 
 import co.edu.univalle.cincuentazo.model.Game;
 import co.edu.univalle.cincuentazo.model.exception.InvalidMachineCountException;
-import javafx.event.ActionEvent;
+import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Node;
-import javafx.scene.Scene;
-import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.util.StringConverter;
+
 import java.io.IOException;
 
 /**
@@ -25,62 +28,104 @@ public class MenuController {
     @FXML
     private ComboBox<Integer> machineCountCombo;
 
+    @FXML
+    private Label formErrorLabel;
+
+    @FXML
+    private Button startButton;
+
+    @FXML
+    private ScrollPane menuScroll;
+
+    @FXML
+    private VBox menuContent;
+
     /**
-     * Initializes the menu controls with valid machine opponent options (1 to 3).
+     * Initializes the menu controls with valid machine opponent options (1 to 3),
+     * human-friendly labels and keyboard support.
      */
     @FXML
     public void initialize() {
-        if (machineCountCombo != null) {
-            machineCountCombo.getItems().addAll(1, 2, 3);
-            machineCountCombo.getSelectionModel().selectFirst();
+        if (menuScroll != null && menuContent != null) {
+            menuContent.minHeightProperty().bind(Bindings.createDoubleBinding(
+                    () -> menuScroll.getViewportBounds().getHeight(),
+                    menuScroll.viewportBoundsProperty()));
         }
+        if (machineCountCombo != null) {
+            machineCountCombo.getItems().setAll(1, 2, 3);
+            machineCountCombo.getSelectionModel().selectFirst();
+            machineCountCombo.setConverter(new StringConverter<>() {
+                @Override
+                public String toString(Integer value) {
+                    if (value == null) {
+                        return "";
+                    }
+                    return value == 1 ? "1 máquina" : value + " máquinas";
+                }
+
+                @Override
+                public Integer fromString(String text) {
+                    return null;
+                }
+            });
+        }
+        if (playerNameField != null) {
+            playerNameField.setOnAction(event -> onStartGame());
+        }
+        if (startButton != null) {
+            startButton.setDefaultButton(true);
+        }
+        Platform.runLater(() -> {
+            if (playerNameField != null) {
+                playerNameField.requestFocus();
+            }
+        });
     }
+
     /**
-     * Handles the start game button click, creates the Game model instance,
-     * and transitions to the main game board view.
-     *
-     * @param event the action event triggered by the start button.
+     * Handles the start game button click (or Enter in the name field), creates the
+     * Game model instance and transitions to the main game board view.
      */
     @FXML
-    public void onStartGame(ActionEvent event) {
+    public void onStartGame() {
+        clearError();
+
+        int machineCount = (machineCountCombo != null && machineCountCombo.getValue() != null)
+                ? machineCountCombo.getValue()
+                : 1;
+        String humanName = (playerNameField != null && playerNameField.getText() != null)
+                ? playerNameField.getText().trim()
+                : "";
+        if (humanName.isEmpty()) {
+            humanName = "Jugador";
+        }
+
         try {
-            int machineCount = (machineCountCombo != null && machineCountCombo.getValue() != null)
-                    ? machineCountCombo.getValue()
-                    : 1;
-            String humanName = (playerNameField != null && !playerNameField.getText().isBlank())
-                    ? playerNameField.getText().trim()
-                    : "Jugador";
-
             Game game = new Game(humanName, machineCount);
-
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/game-view.fxml"));
-            Scene scene = new Scene(loader.load());
-
-            GameController gameController = loader.getController();
-            gameController.initGame(game);
-
-            Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            stage.setScene(scene);
-            stage.show();
-
+            Stage stage = (Stage) playerNameField.getScene().getWindow();
+            SceneNavigator.showGame(stage, game);
         } catch (InvalidMachineCountException e) {
-            showAlert("Configuración Inválida", e.getMessage());
+            showError(e.getMessage());
         } catch (IOException e) {
-            showAlert("Error de carga", "No se pudo cargar la vista del juego: " + e.getMessage());
+            showError("No se pudo cargar la vista del juego. Inténtalo de nuevo.");
         }
     }
 
-    /**
-     * Displays an error event alert dialog in Spanish to the user.
-     *
-     * @param title the alert window title
-     * @param message the descriptive error message
-     */
-    private void showAlert(String title, String message) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(message);
-        alert.showAndWait();
+    private void showError(String message) {
+        if (formErrorLabel == null) {
+            return;
+        }
+        formErrorLabel.setText(message);
+        formErrorLabel.setVisible(true);
+        formErrorLabel.setManaged(true);
+    }
+
+    private void clearError() {
+        if (formErrorLabel == null) {
+            return;
+        }
+        formErrorLabel.setText("");
+        formErrorLabel.setVisible(false);
+        formErrorLabel.setManaged(false);
     }
 }

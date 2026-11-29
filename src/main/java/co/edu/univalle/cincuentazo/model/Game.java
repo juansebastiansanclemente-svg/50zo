@@ -56,6 +56,13 @@ public class Game {
     }
 
     /**
+     * @return how many cards are still available in the deck
+     */
+    public int getDeckSize() {
+        return deck.size();
+    }
+
+    /**
      * Plays a card from the given player's hand and adds its value to the table.
      *
      * @param player the player making the move

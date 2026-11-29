@@ -10,18 +10,29 @@ import co.edu.univalle.cincuentazo.model.Rank;
 import co.edu.univalle.cincuentazo.model.Suit;
 import co.edu.univalle.cincuentazo.model.exception.InvalidMoveException;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
+import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import javafx.stage.Window;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -38,31 +49,64 @@ import java.util.function.BooleanSupplier;
 
 /**
  * Controller for the main Cincuentazo game board.
- * Coordinates user mouse events, machine AI background thread execution,
+ * Coordinates user mouse and keyboard events, machine AI background thread execution,
  * card rendering, and game state transitions.
  */
 public class GameController {
     private static final int HUMAN_CARD_WIDTH = 80;
     private static final int HUMAN_CARD_HEIGHT = 115;
-    private static final int MACHINE_CARD_WIDTH = 55;
-    private static final int MACHINE_CARD_HEIGHT = 80;
-    private static final int TABLE_CARD_WIDTH = 90;
-    private static final int TABLE_CARD_HEIGHT = 130;
+    private static final int MACHINE_CARD_WIDTH = 50;
+    private static final int MACHINE_CARD_HEIGHT = 72;
+    private static final int TABLE_CARD_WIDTH = 96;
+    private static final int TABLE_CARD_HEIGHT = 138;
+    private static final int MAX_SUM = 50;
     private static final long FX_TIMEOUT_SECONDS = 10;
 
     @FXML
     private Label tableSumLabel;
     @FXML
+    private ProgressBar sumProgress;
+    @FXML
+    private Label turnDotLabel;
+    @FXML
     private Label turnStatusLabel;
+    @FXML
+    private ProgressIndicator thinkingIndicator;
+    @FXML
+    private Label deckCountLabel;
+    @FXML
+    private Button menuButton;
+
+    @FXML
+    private ScrollPane boardScroll;
+    @FXML
+    private VBox boardContent;
 
     @FXML
     private StackPane topTableCardBox;
-
     @FXML
     private Button deckButton;
+    @FXML
+    private Label deckHintLabel;
 
     @FXML
-    private HBox humanHandBox;
+    private VBox machine1Panel;
+    @FXML
+    private VBox machine2Panel;
+    @FXML
+    private VBox machine3Panel;
+    @FXML
+    private Label machine1NameLabel;
+    @FXML
+    private Label machine2NameLabel;
+    @FXML
+    private Label machine3NameLabel;
+    @FXML
+    private Label machine1CountLabel;
+    @FXML
+    private Label machine2CountLabel;
+    @FXML
+    private Label machine3CountLabel;
     @FXML
     private HBox machine1HandBox;
     @FXML
@@ -70,11 +114,38 @@ public class GameController {
     @FXML
     private HBox machine3HandBox;
 
+    @FXML
+    private HBox humanHandBox;
+    @FXML
+    private Label handCountLabel;
+    @FXML
+    private Label handHintLabel;
+
+    @FXML
+    private StackPane gameOverOverlay;
+    @FXML
+    private Label gameOverTitle;
+    @FXML
+    private Label gameOverMessage;
+
     private final Map<String, Optional<Image>> imageCache = new HashMap<>();
 
     private Game game;
     private boolean waitingForDraw;
     private volatile boolean running;
+
+    /**
+     * Keeps the board content vertically centered when there is spare room, while
+     * still allowing it to scroll when the window is too small.
+     */
+    @FXML
+    public void initialize() {
+        if (boardScroll != null && boardContent != null) {
+            boardContent.minHeightProperty().bind(Bindings.createDoubleBinding(
+                    () -> boardScroll.getViewportBounds().getHeight(),
+                    boardScroll.viewportBoundsProperty()));
+        }
+    }
 
     /**
      * Injects the initialized Game model and starts the match flow.
@@ -85,11 +156,8 @@ public class GameController {
         this.game = game;
         this.waitingForDraw = false;
         this.running = true;
-
-        if (deckButton != null) {
-            deckButton.setOnAction(e -> onDrawCardClicked());
-        }
-
+        hideGameOver();
+        showThinking(false);
         refreshUI();
         evaluateCurrentTurn();
     }
@@ -109,12 +177,15 @@ public class GameController {
     private void evaluateCurrentTurn(List<String> events) {
         if (game.isGameOver()) {
             running = false;
+            showThinking(false);
+            updateTurnStyle(null);
             Optional<Player> winner = game.getWinner();
             events.add(winner
                     .map(player -> "¡Juego terminado! Ganador: " + player.getName())
                     .orElse("¡Juego terminado!"));
             turnStatusLabel.setText(String.join(" ", events));
             disableHumanControls(true);
+            showGameOver(winner);
             return;
         }
 
@@ -130,19 +201,25 @@ public class GameController {
 
         if (current instanceof HumanPlayer) {
             waitingForDraw = false;
-            events.add("Tu turno; selecciona una carta para jugar");
+            showThinking(false);
+            events.add("Tu turno: selecciona una carta");
             turnStatusLabel.setText(String.join(" ", events));
+            updateTurnStyle("human");
+            refreshUI();
             setHumanTurnControls(true);
+            Platform.runLater(this::focusFirstPlayableCard);
         } else if (current instanceof MachinePlayer machine) {
             disableHumanControls(true);
-            events.add("Turno de: " + machine.getName() + "...");
+            showThinking(true);
+            events.add("Turno de " + machine.getName() + "…");
             turnStatusLabel.setText(String.join(" ", events));
+            updateTurnStyle("machine");
             runMachineTurnThread(machine);
         }
     }
 
     /**
-     * Handles the human player clicking a card in their hand (HU-3).
+     * Handles the human player clicking (or pressing Enter on) a card in their hand.
      *
      * @param card the selected card from the human player's hand
      */
@@ -164,12 +241,9 @@ public class GameController {
         }
 
         waitingForDraw = true;
-        turnStatusLabel.setText("Carta jugada. Ahora toma una carta del mazo.");
+        turnStatusLabel.setText("Carta jugada. Ahora roba una carta del mazo.");
         refreshUI();
         setHumanHandDisabled(true);
-        if (deckButton != null) {
-            deckButton.setDisable(false);
-        }
     }
 
     /**
@@ -204,7 +278,6 @@ public class GameController {
     private void runMachineTurnThread(MachinePlayer machine) {
         Thread machineThread = new Thread(() -> {
             try {
-                // Wait 2-4 seconds to choose and play a card (HU-3)
                 Thread.sleep(randomDelay());
                 if (!running) {
                     return;
@@ -214,7 +287,6 @@ public class GameController {
                     return;
                 }
 
-                // Wait 2-4 seconds to draw a card from the deck (HU-4)
                 Thread.sleep(randomDelay());
                 if (!running) {
                     return;
@@ -257,7 +329,7 @@ public class GameController {
             return false;
         }
 
-        turnStatusLabel.setText(machine.getName() + " jugó una carta.");
+        turnStatusLabel.setText(machine.getName() + " jugó una carta. Robando…");
         refreshUI();
         return true;
     }
@@ -340,18 +412,32 @@ public class GameController {
         dialog.setTitle("Valor del As");
         dialog.setHeaderText("Jugaste un As");
         dialog.setContentText("Elige el valor que deseas sumar:");
+        initOwner(dialog);
         return dialog.showAndWait().orElse(null);
     }
 
     /**
-     * Refreshes the table sum, top card, human face-up hand, and machine face-down hands.
+     * Refreshes the table sum, top card, deck count, human hand and machine panels.
      */
     private void refreshUI() {
         if (game == null) {
             return;
         }
 
-        tableSumLabel.setText("Suma en mesa: " + game.getTable().getSum());
+        int sum = game.getTable().getSum();
+        tableSumLabel.setText(String.valueOf(sum));
+        if (sumProgress != null) {
+            sumProgress.setProgress(Math.min(1.0, Math.max(0.0, sum / (double) MAX_SUM)));
+        }
+        updateSumStyle(sum);
+
+        if (deckCountLabel != null) {
+            deckCountLabel.setText(String.valueOf(game.getDeckSize()));
+        }
+        if (deckHintLabel != null) {
+            int deckSize = game.getDeckSize();
+            deckHintLabel.setText(deckSize == 1 ? "Queda 1 carta" : "Quedan " + deckSize + " cartas");
+        }
 
         Card topCard = game.getTable().getTopCard();
         if (topCard != null && topTableCardBox != null) {
@@ -360,17 +446,99 @@ public class GameController {
         }
 
         List<Player> players = game.getPlayers();
-        for (int i = 0; i < players.size(); i++) {
-            Player p = players.get(i);
-            if (p instanceof HumanPlayer) {
-                renderHand(humanHandBox, p, true, HUMAN_CARD_WIDTH, HUMAN_CARD_HEIGHT);
-            } else if (i == 1) {
-                renderHand(machine1HandBox, p, false, MACHINE_CARD_WIDTH, MACHINE_CARD_HEIGHT);
-            } else if (i == 2) {
-                renderHand(machine2HandBox, p, false, MACHINE_CARD_WIDTH, MACHINE_CARD_HEIGHT);
-            } else if (i == 3) {
-                renderHand(machine3HandBox, p, false, MACHINE_CARD_WIDTH, MACHINE_CARD_HEIGHT);
+        Player human = getHumanPlayer();
+        if (human != null) {
+            renderHand(humanHandBox, human, true, HUMAN_CARD_WIDTH, HUMAN_CARD_HEIGHT);
+        }
+        updateMachinePanel(1, machine1Panel, machine1NameLabel, machine1CountLabel,
+                machine1HandBox, players);
+        updateMachinePanel(2, machine2Panel, machine2NameLabel, machine2CountLabel,
+                machine2HandBox, players);
+        updateMachinePanel(3, machine3Panel, machine3NameLabel, machine3CountLabel,
+                machine3HandBox, players);
+
+        updateHandHint();
+        updateDeckButton();
+    }
+
+    private void updateSumStyle(int sum) {
+        tableSumLabel.getStyleClass().removeAll("sum-warning", "sum-danger");
+        if (sumProgress != null) {
+            sumProgress.getStyleClass().removeAll("sum-progress-warning", "sum-progress-danger");
+        }
+        if (sum >= MAX_SUM) {
+            tableSumLabel.getStyleClass().add("sum-danger");
+            if (sumProgress != null) {
+                sumProgress.getStyleClass().add("sum-progress-danger");
             }
+        } else if (sum >= 40) {
+            tableSumLabel.getStyleClass().add("sum-warning");
+            if (sumProgress != null) {
+                sumProgress.getStyleClass().add("sum-progress-warning");
+            }
+        }
+    }
+
+    private void updateMachinePanel(int playerIndex, VBox panel, Label nameLabel,
+                                    Label countLabel, HBox handBox, List<Player> players) {
+        boolean exists = playerIndex < players.size();
+        if (panel != null) {
+            panel.setVisible(exists);
+            panel.setManaged(exists);
+        }
+        if (!exists) {
+            if (handBox != null) {
+                handBox.getChildren().clear();
+            }
+            return;
+        }
+
+        Player player = players.get(playerIndex);
+        if (nameLabel != null) {
+            nameLabel.setText(player.getName());
+        }
+        if (player.isEliminated()) {
+            if (countLabel != null) {
+                countLabel.setText("Eliminada");
+            }
+            if (panel != null) {
+                panel.getStyleClass().remove("machine-eliminated");
+                panel.getStyleClass().add("machine-eliminated");
+            }
+            if (handBox != null) {
+                handBox.getChildren().clear();
+            }
+        } else {
+            if (countLabel != null) {
+                countLabel.setText(player.getHand().size() + " cartas");
+            }
+            if (panel != null) {
+                panel.getStyleClass().remove("machine-eliminated");
+            }
+            renderHand(handBox, player, false, MACHINE_CARD_WIDTH, MACHINE_CARD_HEIGHT);
+        }
+    }
+
+    private void updateHandHint() {
+        Player human = getHumanPlayer();
+        if (human == null) {
+            return;
+        }
+        if (handCountLabel != null) {
+            int count = human.getHand().size();
+            handCountLabel.setText(count + (count == 1 ? " carta" : " cartas"));
+        }
+        if (handHintLabel == null) {
+            return;
+        }
+        if (game.isGameOver()) {
+            handHintLabel.setText("Partida terminada");
+        } else if (waitingForDraw) {
+            handHintLabel.setText("Roba una carta del mazo para continuar");
+        } else if (game.getCurrentPlayer() instanceof HumanPlayer) {
+            handHintLabel.setText("Haz clic en una carta para jugarla");
+        } else {
+            handHintLabel.setText("Espera tu turno");
         }
     }
 
@@ -392,10 +560,35 @@ public class GameController {
             return;
         }
 
+        boolean interactive = faceUp && !waitingForDraw
+                && game.getCurrentPlayer() instanceof HumanPlayer;
+
         for (Card card : player.getHand()) {
             Node cardNode = createCardNode(card, faceUp, width, height);
             if (faceUp) {
-                cardNode.setOnMouseClicked(e -> onHumanCardClicked(card));
+                boolean playable = card.getPossibleValues().stream()
+                        .anyMatch(value -> game.getTable().canPlay(value));
+                if (playable) {
+                    cardNode.getStyleClass().add("card-playable");
+                    cardNode.setFocusTraversable(true);
+                    cardNode.setOnMouseClicked(event -> onHumanCardClicked(card));
+                    cardNode.setOnKeyPressed(event -> {
+                        if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.SPACE) {
+                            onHumanCardClicked(card);
+                            event.consume();
+                        }
+                    });
+                } else if (interactive) {
+                    cardNode.getStyleClass().add("card-blocked");
+                }
+                if (!interactive) {
+                    cardNode.getStyleClass().add("card-inactive");
+                }
+                String state = !interactive
+                        ? ". En tu mano."
+                        : playable ? ". Disponible para jugar." : ". No se puede jugar ahora.";
+                cardNode.setAccessibleRole(playable ? AccessibleRole.BUTTON : AccessibleRole.TEXT);
+                cardNode.setAccessibleText(cardDescription(card) + state);
             }
             container.getChildren().add(cardNode);
         }
@@ -406,28 +599,39 @@ public class GameController {
      * back to a text-based card so the game stays playable without images.
      */
     private Node createCardNode(Card card, boolean faceUp, int width, int height) {
-        Image image = loadCardImage(card, faceUp);
-        if (image != null) {
-            ImageView cardView = new ImageView(image);
-            cardView.setFitWidth(width);
-            cardView.setFitHeight(height);
-            cardView.setPreserveRatio(true);
-            return cardView;
+        StackPane container = new StackPane();
+        container.setPrefSize(width, height);
+        container.setMinSize(width, height);
+        container.setMaxSize(width, height);
+        container.getStyleClass().add("card-placeholder");
+        if (width <= MACHINE_CARD_WIDTH) {
+            container.getStyleClass().add("card-mini");
+        } else if (width >= TABLE_CARD_WIDTH) {
+            container.getStyleClass().add("card-table");
         }
-
-        StackPane placeholder = new StackPane();
-        placeholder.setPrefSize(width, height);
-        placeholder.setMinSize(width, height);
-        placeholder.setMaxSize(width, height);
-        placeholder.getStyleClass().add("card-placeholder");
 
         if (!faceUp) {
-            placeholder.getStyleClass().add("card-back");
-            placeholder.getChildren().add(new Label("50ZO"));
-            return placeholder;
+            Image back = loadCardImage(card, false);
+            if (back != null) {
+                container.getStyleClass().add("card-image");
+                container.getChildren().add(imageView(back, width, height));
+            } else {
+                container.getStyleClass().add("card-back");
+                Label backLabel = new Label("50ZO");
+                backLabel.getStyleClass().add("card-back-label");
+                container.getChildren().add(backLabel);
+            }
+            return container;
         }
 
-        placeholder.getStyleClass().add("card-face");
+        Image face = loadCardImage(card, true);
+        if (face != null) {
+            container.getStyleClass().add("card-image");
+            container.getChildren().add(imageView(face, width, height));
+            return container;
+        }
+
+        container.getStyleClass().add("card-face");
         boolean red = card.getSuit() == Suit.HEARTS || card.getSuit() == Suit.DIAMONDS;
         String colorClass = red ? "card-face-red" : "card-face-black";
 
@@ -438,8 +642,16 @@ public class GameController {
 
         VBox content = new VBox(rankLabel, suitLabel);
         content.setAlignment(Pos.CENTER);
-        placeholder.getChildren().add(content);
-        return placeholder;
+        container.getChildren().add(content);
+        return container;
+    }
+
+    private ImageView imageView(Image image, int width, int height) {
+        ImageView view = new ImageView(image);
+        view.setFitWidth(width);
+        view.setFitHeight(height);
+        view.setPreserveRatio(true);
+        return view;
     }
 
     private String rankLabel(Rank rank) {
@@ -461,6 +673,25 @@ public class GameController {
             case CLUBS -> "♣";
             case SPADES -> "♠";
         };
+    }
+
+    private String cardDescription(Card card) {
+        String rank = switch (card.getRank()) {
+            case ACE -> "As";
+            case JACK -> "Jota";
+            case QUEEN -> "Reina";
+            case KING -> "Rey";
+            case NINE -> "Nueve";
+            case TEN -> "Diez";
+            default -> String.valueOf(card.getRank().getValue());
+        };
+        String suit = switch (card.getSuit()) {
+            case HEARTS -> "corazones";
+            case DIAMONDS -> "diamantes";
+            case CLUBS -> "tréboles";
+            case SPADES -> "espadas";
+        };
+        return rank + " de " + suit;
     }
 
     /**
@@ -486,6 +717,55 @@ public class GameController {
         }
     }
 
+    private void updateTurnStyle(String type) {
+        if (turnStatusLabel != null) {
+            turnStatusLabel.getStyleClass().removeAll("status-human", "status-machine");
+        }
+        if (turnDotLabel != null) {
+            turnDotLabel.getStyleClass().removeAll("turn-dot-human", "turn-dot-machine");
+        }
+        if ("human".equals(type)) {
+            if (turnStatusLabel != null) {
+                turnStatusLabel.getStyleClass().add("status-human");
+            }
+            if (turnDotLabel != null) {
+                turnDotLabel.getStyleClass().add("turn-dot-human");
+            }
+        } else if ("machine".equals(type)) {
+            if (turnStatusLabel != null) {
+                turnStatusLabel.getStyleClass().add("status-machine");
+            }
+            if (turnDotLabel != null) {
+                turnDotLabel.getStyleClass().add("turn-dot-machine");
+            }
+        }
+    }
+
+    private void showThinking(boolean visible) {
+        if (thinkingIndicator == null) {
+            return;
+        }
+        thinkingIndicator.setVisible(visible);
+        thinkingIndicator.setManaged(visible);
+    }
+
+    private void focusFirstPlayableCard() {
+        if (humanHandBox == null || humanHandBox.isDisabled()) {
+            return;
+        }
+        humanHandBox.getChildren().stream()
+                .filter(node -> node.getStyleClass().contains("card-playable"))
+                .findFirst()
+                .ifPresent(Node::requestFocus);
+    }
+
+    private Player getHumanPlayer() {
+        return game.getPlayers().stream()
+                .filter(player -> player instanceof HumanPlayer)
+                .findFirst()
+                .orElse(null);
+    }
+
     /**
      * Enables or disables human player interactions on the hand and deck.
      *
@@ -493,8 +773,13 @@ public class GameController {
      */
     private void disableHumanControls(boolean disable) {
         setHumanHandDisabled(disable);
-        if (deckButton != null) {
-            deckButton.setDisable(disable);
+        if (disable) {
+            if (deckButton != null) {
+                deckButton.setDisable(true);
+                deckButton.getStyleClass().remove("deck-ready");
+            }
+        } else {
+            updateDeckButton();
         }
     }
 
@@ -503,15 +788,123 @@ public class GameController {
      */
     private void setHumanTurnControls(boolean enabled) {
         setHumanHandDisabled(!enabled);
-        if (deckButton != null) {
-            deckButton.setDisable(!enabled || !waitingForDraw);
-        }
+        updateDeckButton();
     }
 
     private void setHumanHandDisabled(boolean disabled) {
-        if (humanHandBox != null) {
-            humanHandBox.setDisable(disabled);
+        if (humanHandBox == null) {
+            return;
         }
+        humanHandBox.setDisable(disabled);
+        humanHandBox.getStyleClass().remove("hand-locked");
+        if (disabled) {
+            humanHandBox.getStyleClass().add("hand-locked");
+        }
+    }
+
+    private void updateDeckButton() {
+        if (deckButton == null || game == null) {
+            return;
+        }
+        boolean ready = running && !game.isGameOver() && waitingForDraw
+                && game.getCurrentPlayer() instanceof HumanPlayer;
+        deckButton.setDisable(!ready);
+        deckButton.getStyleClass().remove("deck-ready");
+        if (ready) {
+            deckButton.getStyleClass().add("deck-ready");
+        }
+    }
+
+    private void showGameOver(Optional<Player> winner) {
+        if (gameOverOverlay == null) {
+            return;
+        }
+        boolean humanWon = winner.map(player -> player instanceof HumanPlayer).orElse(false);
+        if (gameOverTitle != null) {
+            gameOverTitle.setText(winner
+                    .map(player -> humanWon ? "¡Ganaste!" : "Ganó " + player.getName())
+                    .orElse("Fin de la partida"));
+        }
+        if (gameOverMessage != null) {
+            if (humanWon) {
+                gameOverMessage.setText("Fuiste el último jugador en pie. ¡Bien jugado!");
+            } else {
+                gameOverMessage.setText("La partida terminó con una suma de "
+                        + game.getTable().getSum() + " en la mesa.");
+            }
+        }
+        gameOverOverlay.setVisible(true);
+        gameOverOverlay.setManaged(true);
+    }
+
+    private void hideGameOver() {
+        if (gameOverOverlay == null) {
+            return;
+        }
+        gameOverOverlay.setVisible(false);
+        gameOverOverlay.setManaged(false);
+    }
+
+    @FXML
+    private void onPlayAgain() {
+        if (game == null) {
+            return;
+        }
+        String humanName = game.getPlayers().get(0).getName();
+        int machineCount = game.getPlayers().size() - 1;
+        initGame(new Game(humanName, machineCount));
+    }
+
+    @FXML
+    private void onBackToMenu(ActionEvent event) {
+        if (game != null && !game.isGameOver()
+                && game.getCurrentPlayer() instanceof HumanPlayer
+                && !waitingForDraw && !confirmExit()) {
+            return;
+        }
+
+        running = false;
+        Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+        try {
+            SceneNavigator.showMenu(stage);
+        } catch (IOException e) {
+            if (turnStatusLabel != null) {
+                turnStatusLabel.setText("No se pudo volver al menú.");
+            }
+        }
+    }
+
+    private boolean confirmExit() {
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        alert.setTitle("Salir de la partida");
+        alert.setHeaderText("¿Volver al menú?");
+        alert.setContentText("Se perderá el progreso de esta partida.");
+        ButtonType exit = new ButtonType("Salir", ButtonBar.ButtonData.OK_DONE);
+        ButtonType cancel = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
+        alert.getButtonTypes().setAll(exit, cancel);
+        initOwner(alert);
+        return alert.showAndWait().filter(exit::equals).isPresent();
+    }
+
+    private void initOwner(Alert alert) {
+        Window owner = getWindow();
+        if (owner != null) {
+            alert.initOwner(owner);
+        }
+    }
+
+    private void initOwner(ChoiceDialog<?> dialog) {
+        Window owner = getWindow();
+        if (owner != null) {
+            dialog.initOwner(owner);
+        }
+    }
+
+    private Window getWindow() {
+        if (turnStatusLabel != null && turnStatusLabel.getScene() != null) {
+            return turnStatusLabel.getScene().getWindow();
+        }
+        return null;
     }
 
     /**
@@ -519,6 +912,7 @@ public class GameController {
      */
     private void reportFatalError(Throwable error) {
         running = false;
+        showThinking(false);
         disableHumanControls(true);
         if (turnStatusLabel != null) {
             turnStatusLabel.setText("La partida se detuvo por un error inesperado.");
@@ -527,6 +921,7 @@ public class GameController {
         alert.setTitle("Error");
         alert.setHeaderText("La partida se detuvo");
         alert.setContentText(error.getMessage() == null ? error.toString() : error.getMessage());
+        initOwner(alert);
         alert.showAndWait();
     }
 

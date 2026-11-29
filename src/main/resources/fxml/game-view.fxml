@@ -3,53 +3,154 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
-            fx:controller="co.edu.univalle.cincuentazo.controller.GameController"
-            stylesheets="@../css/styles.css" styleClass="game-root">
-    <top>
-        <HBox alignment="CENTER_LEFT" spacing="16" styleClass="top-bar">
-            <padding>
-                <Insets top="10" right="16" bottom="10" left="16"/>
-            </padding>
-            <Label fx:id="tableSumLabel" text="Suma en mesa: 0" styleClass="sum-label"/>
-            <Label fx:id="turnStatusLabel" text=" " styleClass="status-label"
-                   wrapText="true" HBox.hgrow="ALWAYS"/>
-        </HBox>
-    </top>
+<StackPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="co.edu.univalle.cincuentazo.controller.GameController"
+           stylesheets="@../css/styles.css" styleClass="game-root">
 
-    <center>
-        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" styleClass="board-scroll">
-            <content>
-                <VBox alignment="CENTER" spacing="6">
-                    <padding>
-                        <Insets top="6" right="16" bottom="6" left="16"/>
-                    </padding>
-                    <HBox fx:id="machine1HandBox" alignment="CENTER" spacing="-18"/>
-                    <HBox fx:id="machine2HandBox" alignment="CENTER" spacing="-18"/>
-                    <HBox fx:id="machine3HandBox" alignment="CENTER" spacing="-18"/>
-                    <HBox alignment="CENTER" spacing="24" styleClass="table-area">
-                        <padding>
-                            <Insets top="6" bottom="6"/>
-                        </padding>
-                        <StackPane fx:id="topTableCardBox" styleClass="table-card"/>
-                        <Button fx:id="deckButton" text="Robar carta" styleClass="primary-button"/>
-                    </HBox>
+    <BorderPane styleClass="game-board">
+        <top>
+            <HBox alignment="CENTER_LEFT" spacing="18" styleClass="top-bar">
+                <padding>
+                    <Insets top="8" right="18" bottom="8" left="18"/>
+                </padding>
+
+                <VBox alignment="CENTER_LEFT" spacing="0" styleClass="brand-box">
+                    <Label text="50ZO" styleClass="brand-mark-small"/>
+                    <Label text="Cincuentazo" styleClass="brand-sub"/>
                 </VBox>
-            </content>
-        </ScrollPane>
-    </center>
 
-    <bottom>
-        <HBox fx:id="humanHandBox" alignment="CENTER" spacing="8" styleClass="hand">
+                <VBox alignment="CENTER_LEFT" spacing="2" styleClass="sum-box">
+                    <Label text="SUMA" styleClass="metric-label"/>
+                    <HBox alignment="BASELINE_LEFT" spacing="4">
+                        <Label fx:id="tableSumLabel" text="0" styleClass="sum-value"/>
+                        <Label text="/ 50" styleClass="sum-max"/>
+                    </HBox>
+                    <ProgressBar fx:id="sumProgress" progress="0" prefWidth="120" maxWidth="120"
+                                 styleClass="sum-progress"/>
+                </VBox>
+
+                <HBox alignment="CENTER_LEFT" spacing="8" styleClass="turn-box" HBox.hgrow="ALWAYS">
+                    <Label fx:id="turnDotLabel" text="●" styleClass="turn-dot"/>
+                    <Label fx:id="turnStatusLabel" text=" " styleClass="status-label"
+                           wrapText="true" HBox.hgrow="ALWAYS"/>
+                    <ProgressIndicator fx:id="thinkingIndicator" prefWidth="18" prefHeight="18"
+                                       maxWidth="18" maxHeight="18" visible="false" managed="false"
+                                       styleClass="thinking-indicator"/>
+                </HBox>
+
+                <VBox alignment="CENTER" spacing="2" styleClass="deck-metric">
+                    <Label text="MAZO" styleClass="metric-label"/>
+                    <Label fx:id="deckCountLabel" text="0" styleClass="deck-value"/>
+                </VBox>
+
+                <Button fx:id="menuButton" text="Menú" onAction="#onBackToMenu"
+                        styleClass="ghost-button" accessibleText="Volver al menú"/>
+            </HBox>
+        </top>
+
+        <center>
+            <ScrollPane fx:id="boardScroll" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED"
+                        styleClass="board-scroll">
+                <content>
+                    <VBox fx:id="boardContent" alignment="CENTER" spacing="8">
+                        <padding>
+                            <Insets top="8" right="18" bottom="8" left="18"/>
+                        </padding>
+
+                        <HBox alignment="CENTER" spacing="24" maxWidth="Infinity">
+                            <VBox fx:id="machine1Panel" alignment="CENTER" spacing="3"
+                                  styleClass="machine-panel" prefWidth="230" maxWidth="230">
+                                <HBox alignment="CENTER" spacing="6" maxWidth="Infinity">
+                                    <Label fx:id="machine1NameLabel" text="Máquina 1" styleClass="machine-name"/>
+                                    <Label fx:id="machine1CountLabel" text="4 cartas" styleClass="machine-count"/>
+                                </HBox>
+                                <HBox fx:id="machine1HandBox" alignment="CENTER" spacing="-18"/>
+                            </VBox>
+
+                            <VBox fx:id="machine2Panel" alignment="CENTER" spacing="3"
+                                  styleClass="machine-panel" prefWidth="230" maxWidth="230">
+                                <HBox alignment="CENTER" spacing="6" maxWidth="Infinity">
+                                    <Label fx:id="machine2NameLabel" text="Máquina 2" styleClass="machine-name"/>
+                                    <Label fx:id="machine2CountLabel" text="4 cartas" styleClass="machine-count"/>
+                                </HBox>
+                                <HBox fx:id="machine2HandBox" alignment="CENTER" spacing="-18"/>
+                            </VBox>
+
+                            <VBox fx:id="machine3Panel" alignment="CENTER" spacing="3"
+                                  styleClass="machine-panel" prefWidth="230" maxWidth="230">
+                                <HBox alignment="CENTER" spacing="6" maxWidth="Infinity">
+                                    <Label fx:id="machine3NameLabel" text="Máquina 3" styleClass="machine-name"/>
+                                    <Label fx:id="machine3CountLabel" text="4 cartas" styleClass="machine-count"/>
+                                </HBox>
+                                <HBox fx:id="machine3HandBox" alignment="CENTER" spacing="-18"/>
+                            </VBox>
+                        </HBox>
+
+                        <HBox alignment="CENTER" spacing="56" styleClass="table-area">
+                            <padding>
+                                <Insets top="12" right="48" bottom="12" left="48"/>
+                            </padding>
+
+                            <VBox alignment="CENTER" spacing="5">
+                                <Label text="MESA" styleClass="section-label"/>
+                                <StackPane fx:id="topTableCardBox" styleClass="table-card"/>
+                                <Label text="Carta superior" styleClass="hint-label"/>
+                            </VBox>
+
+                            <VBox alignment="CENTER" spacing="5">
+                                <Label text="MAZO" styleClass="section-label"/>
+                                <Button fx:id="deckButton" text="Robar carta"
+                                        onAction="#onDrawCardClicked" styleClass="deck-button"
+                                        accessibleText="Robar una carta del mazo"/>
+                                <Label fx:id="deckHintLabel" text="Quedan 0 cartas" styleClass="hint-label"/>
+                            </VBox>
+                        </HBox>
+                    </VBox>
+                </content>
+            </ScrollPane>
+        </center>
+
+        <bottom>
+            <VBox styleClass="hand-panel">
+                <padding>
+                    <Insets top="8" right="18" bottom="12" left="18"/>
+                </padding>
+                <HBox alignment="CENTER_LEFT" spacing="8" maxWidth="Infinity">
+                    <Label text="TU MANO" styleClass="section-label"/>
+                    <Label fx:id="handCountLabel" text="4 cartas" styleClass="hand-count"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="handHintLabel" text="Haz clic en una carta para jugarla"
+                           styleClass="hint-label"/>
+                </HBox>
+                <HBox fx:id="humanHandBox" alignment="CENTER" spacing="10" styleClass="hand-box"/>
+            </VBox>
+        </bottom>
+    </BorderPane>
+
+    <StackPane fx:id="gameOverOverlay" styleClass="overlay-backdrop"
+               visible="false" managed="false">
+        <VBox alignment="CENTER" spacing="14" maxWidth="420" maxHeight="-Infinity" styleClass="overlay-card">
             <padding>
-                <Insets top="12" right="16" bottom="14" left="16"/>
+                <Insets top="26" right="32" bottom="26" left="32"/>
             </padding>
-        </HBox>
-    </bottom>
-</BorderPane>
+            <Label text="FIN DE LA PARTIDA" styleClass="overlay-kicker"/>
+            <Label fx:id="gameOverTitle" text="¡Ganaste!" styleClass="overlay-title"
+                   wrapText="true" textAlignment="CENTER"/>
+            <Label fx:id="gameOverMessage" text="" styleClass="overlay-message"
+                   wrapText="true" textAlignment="CENTER"/>
+            <HBox alignment="CENTER" spacing="12">
+                <Button text="Jugar de nuevo" onAction="#onPlayAgain" styleClass="primary-button"/>
+                <Button text="Volver al menú" onAction="#onBackToMenu" styleClass="secondary-button"/>
+            </HBox>
+        </VBox>
+    </StackPane>
+</StackPane>
