@@ -1,9 +1,14 @@
 package co.edu.univalle.cincuentazo.model;
 
 
+import co.edu.univalle.cincuentazo.model.exception.InvalidMachineCountException;
+import co.edu.univalle.cincuentazo.model.exception.InvalidMoveException;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+
+
 
 public class Game {
     private final Deck deck = new Deck();
@@ -12,6 +17,9 @@ public class Game {
     private int currentIndex;
 
     public Game(String humanName, int machineCount) {
+        if (machineCount < 1 || machineCount > 3) {
+            throw new InvalidMachineCountException("The number of machines must be 1, 2 or 3");
+        }
         players.add(new HumanPlayer(humanName));
         for (int i = 1; i <= machineCount; i++) {
             players.add(new MachinePlayer("Maquina " + i));
@@ -41,10 +49,8 @@ public class Game {
         return deck.draw();
     }
 
-    public void playMove(Move move) {
-        if (!table.canPlay(move.value())) {
-            throw new IllegalArgumentException("Move exceeds the maximum sum");
-        }
+    public void playMove(Move move) throws InvalidMoveException {        if (!table.canPlay(move.value())) {
+            throw new InvalidMoveException("Move exceeds the maximum sum");        }
         Player player = getcurrectPlayer();
         player.removeCard(move.card());
         table.place(move.card(), move.value());
