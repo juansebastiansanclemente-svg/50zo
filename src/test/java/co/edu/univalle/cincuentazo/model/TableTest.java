@@ -22,9 +22,11 @@ public class TableTest {
         table.place(new Card(Suit.CLUBS, Rank.TEN), 10);
         table.place(new Card(Suit.SPADES, Rank.TEN), 10);
         table.place(new Card(Suit.DIAMONDS, Rank.TEN), 10);
-        table.place(new Card(Suit.HEARTS, Rank.TEN), 10);
+        table.place(new Card(Suit.HEARTS, Rank.EIGHT), 8);
 
+        assertEquals(48, table.getSum());
         assertTrue(table.canPlay(-10));
+        assertFalse(table.canPlay(3));
     }
 
     @Test
