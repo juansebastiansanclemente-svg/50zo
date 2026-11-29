@@ -1,7 +1,5 @@
 package co.edu.univalle.cincuentazo.model;
 
-import javafx.scene.control.skin.SliderSkin;
-
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
