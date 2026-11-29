@@ -47,11 +47,11 @@ public class MenuController {
             int machineCount = (machineCountCombo != null && machineCountCombo.getValue() != null)
                     ? machineCountCombo.getValue()
                     : 1;
-            String humaName = (playerNameField != null && !playerNameField.getText().isBlank())
+            String humanName = (playerNameField != null && !playerNameField.getText().isBlank())
                     ? playerNameField.getText().trim()
                     : "Jugador";
 
-            Game game = new Game(humaName, machineCount);
+            Game game = new Game(humanName, machineCount);
 
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/game-view.fxml"));
             Scene scene = new Scene(loader.load());
@@ -66,7 +66,7 @@ public class MenuController {
         } catch (InvalidMachineCountException e) {
             showAlert("Configuración Inválida", e.getMessage());
         } catch (IOException e) {
-            showAlert("Error de carga", "No se pudo cargar la vista del juego" +e.getMessage());
+            showAlert("Error de carga", "No se pudo cargar la vista del juego: " + e.getMessage());
         }
     }
 

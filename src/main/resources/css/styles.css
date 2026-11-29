@@ -1,0 +1,120 @@
+.root {
+    -fx-font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    -fx-font-size: 13px;
+}
+
+.menu-root {
+    -fx-background-color: linear-gradient(to bottom right, #0b3d2e, #072a20);
+}
+
+.menu-card {
+    -fx-background-color: rgba(255, 255, 255, 0.08);
+    -fx-background-radius: 16;
+    -fx-border-color: rgba(255, 255, 255, 0.18);
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+}
+
+.title {
+    -fx-font-size: 34px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f4d35e;
+}
+
+.subtitle {
+    -fx-text-fill: #cfe3d9;
+    -fx-padding: 0 0 12 0;
+}
+
+.field-label {
+    -fx-text-fill: #e8f3ee;
+    -fx-font-weight: bold;
+}
+
+.game-root {
+    -fx-background-color: radial-gradient(center 50% 45%, radius 75%, #14624a, #072a20);
+}
+
+.top-bar {
+    -fx-background-color: rgba(0, 0, 0, 0.35);
+}
+
+.sum-label {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f4d35e;
+}
+
+.status-label {
+    -fx-text-fill: #e8f3ee;
+    -fx-font-size: 14px;
+}
+
+.table-area {
+    -fx-background-color: rgba(0, 0, 0, 0.18);
+    -fx-background-radius: 18;
+    -fx-padding: 8 40 8 40;
+}
+
+.hand {
+    -fx-background-color: rgba(0, 0, 0, 0.25);
+}
+
+.primary-button {
+    -fx-background-color: #f4d35e;
+    -fx-text-fill: #14281f;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8;
+    -fx-padding: 9 18 9 18;
+    -fx-cursor: hand;
+}
+
+.primary-button:hover {
+    -fx-background-color: #ffe27a;
+}
+
+.primary-button:disabled {
+    -fx-opacity: 0.45;
+}
+
+.card-placeholder {
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-width: 1.5;
+    -fx-alignment: center;
+}
+
+.card-face {
+    -fx-background-color: #fdfdf8;
+    -fx-border-color: #cfcfc4;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 8, 0, 0, 3);
+}
+
+.card-face-red {
+    -fx-text-fill: #c1272d;
+}
+
+.card-face-black {
+    -fx-text-fill: #1d1d1b;
+}
+
+.card-back {
+    -fx-background-color: linear-gradient(to bottom right, #1d4ed8, #0f2a6b);
+    -fx-border-color: #0b1f4d;
+    -fx-text-fill: #dbe6ff;
+    -fx-font-weight: bold;
+    -fx-font-size: 15px;
+}
+
+.card-rank {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.card-suit {
+    -fx-font-size: 26px;
+}
+
+.hand .card-placeholder:hover {
+    -fx-translate-y: -8;
+}

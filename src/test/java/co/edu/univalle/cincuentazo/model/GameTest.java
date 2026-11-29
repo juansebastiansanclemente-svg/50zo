@@ -1,9 +1,15 @@
 package co.edu.univalle.cincuentazo.model;
 
 import co.edu.univalle.cincuentazo.model.exception.InvalidMachineCountException;
+import co.edu.univalle.cincuentazo.model.exception.InvalidMoveException;
 import org.junit.jupiter.api.Test;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 public class GameTest {
 
     @Test
@@ -16,5 +22,73 @@ public class GameTest {
 
     @Test
     void invalidMachineCountThrowsException() {
-        assertThrows(InvalidMachineCountException.class, () -> new Game("Test", 5));    }
+        assertThrows(InvalidMachineCountException.class, () -> new Game("Test", 5));
+        assertThrows(InvalidMachineCountException.class, () -> new Game("Test", 0));
+    }
+
+    @Test
+    void humanPlayerStartsTheMatch() {
+        Game game = new Game("Test", 2);
+        assertInstanceOf(HumanPlayer.class, game.getCurrentPlayer());
+        assertFalse(game.isGameOver());
+    }
+
+    @Test
+    void playingACardUpdatesTheHandAndTheTable() throws InvalidMoveException {
+        Game game = new Game("Test", 1);
+        Player human = game.getCurrentPlayer();
+        Card card = human.getHand().get(0);
+        int value = card.getPossibleValues().get(0);
+
+        game.playCard(human, card, value);
+
+        assertEquals(3, human.getHand().size());
+        assertFalse(human.getHand().contains(card));
+        assertEquals(game.getTable().getTopCard(), card);
+    }
+
+    @Test
+    void drawingRestoresTheHandToFourCards() throws InvalidMoveException {
+        Game game = new Game("Test", 1);
+        Player human = game.getCurrentPlayer();
+        Card card = human.getHand().get(0);
+
+        game.playCard(human, card, card.getPossibleValues().get(0));
+        game.drawCard(human);
+
+        assertEquals(4, human.getHand().size());
+    }
+
+    @Test
+    void aPlayerCannotPlayOutOfTurn() {
+        Game game = new Game("Test", 1);
+        Player machine = game.getPlayers().get(1);
+        Card card = machine.getHand().get(0);
+
+        assertThrows(IllegalStateException.class,
+                () -> game.playCard(machine, card, card.getPossibleValues().get(0)));
+    }
+
+    @Test
+    void eliminatingTheCurrentPlayerPassesTheTurn() {
+        Game game = new Game("Test", 2);
+        Player human = game.getCurrentPlayer();
+
+        game.eliminateCurrentPlayer();
+
+        assertTrue(human.isEliminated());
+        assertEquals(0, human.getHand().size());
+        assertInstanceOf(MachinePlayer.class, game.getCurrentPlayer());
+    }
+
+    @Test
+    void gameIsOverWhenOnlyOnePlayerRemains() {
+        Game game = new Game("Test", 1);
+
+        game.eliminateCurrentPlayer();
+
+        assertTrue(game.isGameOver());
+        assertTrue(game.getWinner().isPresent());
+        assertInstanceOf(MachinePlayer.class, game.getWinner().orElseThrow());
+    }
 }
