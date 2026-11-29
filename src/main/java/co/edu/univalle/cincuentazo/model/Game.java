@@ -9,6 +9,10 @@ import java.util.Optional;
 
 /**
  * Coordinates a Cincuentazo match: players, turns, plays, eliminations and the deck.
+ *
+ * <p>A turn is always "play one card, then draw one card". The {@code mustDraw}
+ * flag enforces that order so callers cannot play twice, draw twice or skip the
+ * draw before advancing the turn.</p>
  */
 public class Game {
     private static final int INITIAL_HAND_SIZE = 4;
@@ -19,6 +23,7 @@ public class Game {
     private final Table table = new Table();
     private final List<Player> players = new ArrayList<>();
     private int currentIndex;
+    private boolean mustDraw;
 
     public Game(String humanName, int machineCount) {
         if (machineCount < MIN_MACHINES || machineCount > MAX_MACHINES) {
@@ -56,11 +61,15 @@ public class Game {
      * @param player the player making the move
      * @param card   the card to play
      * @param value  the value chosen for the card (1 or 10 for an Ace)
-     * @throws InvalidMoveException if it is not the player's turn, the card is not in
-     *                              their hand, the value is not valid or the sum would exceed 50
+     * @throws InvalidMoveException if it is not the player's turn, the player must
+     *                              draw first, the card is not in their hand, the
+     *                              value is not valid or the sum would exceed 50
      */
     public void playCard(Player player, Card card, int value) throws InvalidMoveException {
         requireCurrentPlayer(player);
+        if (mustDraw) {
+            throw new InvalidMoveException("Debes robar una carta antes de volver a jugar");
+        }
         if (!player.getHand().contains(card)) {
             throw new InvalidMoveException("La carta no esta en la mano del jugador");
         }
@@ -72,6 +81,7 @@ public class Game {
         }
         player.removeCard(card);
         table.place(card, value);
+        mustDraw = true;
     }
 
     /**
@@ -79,29 +89,41 @@ public class Game {
      *
      * @param player the player drawing the card
      * @return the card added to the player's hand
+     * @throws InvalidMoveException if it is not the player's turn or they have not played yet
      */
-    public Card drawCard(Player player) {
+    public Card drawCard(Player player) throws InvalidMoveException {
         requireCurrentPlayer(player);
+        if (!mustDraw) {
+            throw new InvalidMoveException("Solo puedes robar despues de jugar una carta");
+        }
         Card card = drawFromDeck();
         player.addCard(card);
+        mustDraw = false;
         return card;
     }
 
     /**
      * Moves the turn to the next player that is still in the match.
+     *
+     * @throws InvalidMoveException if the current player has not drawn their replacement card yet
      */
-    public void nextTurn() {
+    public void nextTurn() throws InvalidMoveException {
+        if (mustDraw) {
+            throw new InvalidMoveException("El jugador actual debe robar una carta antes de terminar el turno");
+        }
         advanceTurn();
     }
 
     /**
      * Eliminates the current player and returns their cards to the bottom of the deck.
+     * The caller is responsible for checking that the player really has no valid move.
      */
     public void eliminateCurrentPlayer() {
         Player player = getCurrentPlayer();
         if (player.isEliminated()) {
             return;
         }
+        mustDraw = false;
         deck.addToBottom(player.eliminate());
         advanceTurn();
     }
@@ -132,6 +154,13 @@ public class Game {
 
     private void advanceTurn() {
         if (countActivePlayers() <= 1) {
+            // Leave the index on the last active player so getCurrentPlayer() stays meaningful.
+            for (int i = 0; i < players.size(); i++) {
+                if (!players.get(i).isEliminated()) {
+                    currentIndex = i;
+                    return;
+                }
+            }
             return;
         }
         int attempts = 0;
@@ -151,12 +180,12 @@ public class Game {
         return active;
     }
 
-    private void requireCurrentPlayer(Player player) {
+    private void requireCurrentPlayer(Player player) throws InvalidMoveException {
         if (player == null || player != getCurrentPlayer()) {
-            throw new IllegalStateException("No es el turno de " + (player == null ? "ese jugador" : player.getName()));
+            throw new InvalidMoveException("No es el turno de " + (player == null ? "ese jugador" : player.getName()));
         }
         if (player.isEliminated()) {
-            throw new IllegalStateException(player.getName() + " esta eliminado");
+            throw new InvalidMoveException(player.getName() + " esta eliminado");
         }
     }
 }

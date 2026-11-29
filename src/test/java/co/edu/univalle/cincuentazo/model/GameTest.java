@@ -44,7 +44,7 @@ public class GameTest {
 
         assertEquals(3, human.getHand().size());
         assertFalse(human.getHand().contains(card));
-        assertEquals(game.getTable().getTopCard(), card);
+        assertEquals(card, game.getTable().getTopCard());
     }
 
     @Test
@@ -65,8 +65,72 @@ public class GameTest {
         Player machine = game.getPlayers().get(1);
         Card card = machine.getHand().get(0);
 
-        assertThrows(IllegalStateException.class,
+        assertThrows(InvalidMoveException.class,
                 () -> game.playCard(machine, card, card.getPossibleValues().get(0)));
+    }
+
+    @Test
+    void aPlayerCannotDrawWithoutPlayingFirst() {
+        Game game = new Game("Test", 1);
+        Player human = game.getCurrentPlayer();
+
+        assertThrows(InvalidMoveException.class, () -> game.drawCard(human));
+    }
+
+    @Test
+    void aPlayerCannotDrawTwiceInTheSameTurn() throws InvalidMoveException {
+        Game game = new Game("Test", 1);
+        Player human = game.getCurrentPlayer();
+        Card card = human.getHand().get(0);
+
+        game.playCard(human, card, card.getPossibleValues().get(0));
+        game.drawCard(human);
+
+        assertThrows(InvalidMoveException.class, () -> game.drawCard(human));
+    }
+
+    @Test
+    void aPlayerCannotPlayTwiceBeforeDrawing() throws InvalidMoveException {
+        Game game = new Game("Test", 1);
+        Player human = game.getCurrentPlayer();
+        Card first = human.getHand().get(0);
+
+        game.playCard(human, first, first.getPossibleValues().get(0));
+        Card second = human.getHand().get(0);
+
+        assertThrows(InvalidMoveException.class,
+                () -> game.playCard(human, second, second.getPossibleValues().get(0)));
+    }
+
+    @Test
+    void aPlayerCannotAdvanceTheTurnBeforeDrawing() throws InvalidMoveException {
+        Game game = new Game("Test", 1);
+        Player human = game.getCurrentPlayer();
+        Card card = human.getHand().get(0);
+
+        game.playCard(human, card, card.getPossibleValues().get(0));
+
+        assertThrows(InvalidMoveException.class, game::nextTurn);
+    }
+
+    @Test
+    void aPlayerCannotPlayACardThatIsNotInTheirHand() {
+        Game game = new Game("Test", 1);
+        Player human = game.getCurrentPlayer();
+        Card foreignCard = new Card(Suit.SPADES, Rank.FIVE);
+
+        assertThrows(InvalidMoveException.class, () -> game.playCard(human, foreignCard, 5));
+    }
+
+    @Test
+    void aPlayerCannotPlayAnInvalidValueForTheCard() {
+        Game game = new Game("Test", 1);
+        Player human = game.getCurrentPlayer();
+        Card card = human.getHand().get(0);
+
+        int invalidValue = card.getRank() == Rank.ACE ? 5 : card.getRank().getValue() + 1;
+
+        assertThrows(InvalidMoveException.class, () -> game.playCard(human, card, invalidValue));
     }
 
     @Test
@@ -90,5 +154,6 @@ public class GameTest {
         assertTrue(game.isGameOver());
         assertTrue(game.getWinner().isPresent());
         assertInstanceOf(MachinePlayer.class, game.getWinner().orElseThrow());
+        assertFalse(game.getCurrentPlayer().isEliminated());
     }
 }
