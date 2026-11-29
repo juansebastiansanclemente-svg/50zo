@@ -15,9 +15,14 @@ public class Deck {
         }
         Collections.shuffle(cards);
     }
-        public Card draw() {
-            return cards.remove(0);
-        }
+
+    public Card draw() {
+        return cards.remove(0);
+    }
+
+    public int size() {
+        return cards.size();
+    }
 
     public boolean isEmpty() {
         return cards.isEmpty();

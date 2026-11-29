@@ -1,11 +1,8 @@
 package co.edu.univalle;
 
+import co.edu.univalle.cincuentazo.controller.SceneNavigator;
 import javafx.application.Application;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Scene;
 import javafx.stage.Stage;
-
-import java.io.IOException;
 
 /**
  * JavaFX entry point for the Cincuentazo game.
@@ -13,13 +10,11 @@ import java.io.IOException;
 public class Main extends Application {
 
     @Override
-    public void start(Stage stage) throws IOException {
-        FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/menu-view.fxml"));
-        Scene scene = new Scene(loader.load(), 900, 650);
-        stage.setTitle("Cincuentazo");
-        stage.setMinWidth(800);
-        stage.setMinHeight(600);
-        stage.setScene(scene);
+    public void start(Stage stage) throws Exception {
+        stage.setMinWidth(820);
+        stage.setMinHeight(620);
+        SceneNavigator.showMenu(stage);
+        stage.centerOnScreen();
         stage.show();
     }
 

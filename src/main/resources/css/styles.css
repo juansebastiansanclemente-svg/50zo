@@ -1,107 +1,499 @@
+/* =========================================================
+   Base
+   ========================================================= */
 .root {
     -fx-font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
     -fx-font-size: 13px;
+    -fx-focus-color: #f4d35e;
+    -fx-faint-focus-color: rgba(244, 211, 94, 0.18);
 }
 
+/* =========================================================
+   Menu
+   ========================================================= */
 .menu-root {
-    -fx-background-color: linear-gradient(to bottom right, #0b3d2e, #072a20);
+    -fx-background-color: radial-gradient(center 50% 28%, radius 88%, #14624a, #06261c);
+}
+
+.menu-scroll,
+.menu-scroll .viewport {
+    -fx-background-color: transparent;
+}
+
+.menu-scroll {
+    -fx-background: transparent;
+    -fx-padding: 0;
 }
 
 .menu-card {
-    -fx-background-color: rgba(255, 255, 255, 0.08);
-    -fx-background-radius: 16;
-    -fx-border-color: rgba(255, 255, 255, 0.18);
-    -fx-border-radius: 16;
+    -fx-background-color: rgba(4, 30, 22, 0.76);
+    -fx-background-radius: 22;
+    -fx-border-color: rgba(244, 211, 94, 0.26);
+    -fx-border-radius: 22;
     -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.55), 30, 0.12, 0, 14);
+}
+
+.brand-row {
+    -fx-padding: 0 0 2 0;
+}
+
+.brand-mark {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f4d35e;
+}
+
+.suit-red {
+    -fx-font-size: 18px;
+    -fx-text-fill: #e05a5f;
+}
+
+.suit-black {
+    -fx-font-size: 18px;
+    -fx-text-fill: #e8f3ee;
 }
 
 .title {
     -fx-font-size: 34px;
     -fx-font-weight: bold;
-    -fx-text-fill: #f4d35e;
+    -fx-text-fill: #fff6d6;
+    -fx-text-alignment: center;
 }
 
 .subtitle {
-    -fx-text-fill: #cfe3d9;
-    -fx-padding: 0 0 12 0;
+    -fx-font-size: 14px;
+    -fx-text-fill: #b7d3c6;
+    -fx-text-alignment: center;
+    -fx-padding: 0 0 4 0;
 }
 
-.field-label {
-    -fx-text-fill: #e8f3ee;
-    -fx-font-weight: bold;
+.menu-separator .line {
+    -fx-border-color: rgba(255, 255, 255, 0.12);
+    -fx-border-width: 1 0 0 0;
 }
 
-.game-root {
-    -fx-background-color: radial-gradient(center 50% 45%, radius 75%, #14624a, #072a20);
-}
-
-.top-bar {
-    -fx-background-color: rgba(0, 0, 0, 0.35);
-}
-
-.sum-label {
-    -fx-font-size: 20px;
+.section-title {
+    -fx-font-size: 10px;
     -fx-font-weight: bold;
     -fx-text-fill: #f4d35e;
 }
 
-.status-label {
-    -fx-text-fill: #e8f3ee;
-    -fx-font-size: 14px;
-}
-
-.board-scroll {
-    -fx-background-color: transparent;
-    -fx-background: transparent;
-    -fx-padding: 0;
-}
-
-.board-scroll .viewport {
-    -fx-background-color: transparent;
-}
-
-.table-area {
-    -fx-background-color: rgba(0, 0, 0, 0.18);
-    -fx-background-radius: 18;
-    -fx-padding: 8 40 8 40;
-}
-
-.table-card {
-    -fx-alignment: center;
-}
-
-.hand {
-    -fx-background-color: rgba(0, 0, 0, 0.25);
-}
-
-.primary-button {
-    -fx-background-color: #f4d35e;
-    -fx-text-fill: #14281f;
+.field-label {
+    -fx-font-size: 12px;
     -fx-font-weight: bold;
+    -fx-text-fill: #e8f3ee;
+}
+
+.hint-label {
+    -fx-font-size: 11px;
+    -fx-text-fill: #94b3a4;
+}
+
+.rule-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: #cfe3d9;
+}
+
+.footer-label {
+    -fx-font-size: 10px;
+    -fx-text-fill: #7fa394;
+    -fx-padding: 2 0 0 0;
+}
+
+.error-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: #ffb3ad;
+    -fx-background-color: rgba(193, 39, 45, 0.18);
     -fx-background-radius: 8;
-    -fx-padding: 9 18 9 18;
+    -fx-border-color: rgba(255, 138, 128, 0.35);
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+    -fx-padding: 8 10 8 10;
+}
+
+/* =========================================================
+   Inputs
+   ========================================================= */
+.text-field {
+    -fx-background-color: rgba(255, 255, 255, 0.08);
+    -fx-text-fill: #f4fbf7;
+    -fx-prompt-text-fill: #7fa394;
+    -fx-highlight-fill: rgba(244, 211, 94, 0.35);
+    -fx-highlight-text-fill: #fff6d6;
+    -fx-background-radius: 10;
+    -fx-border-color: rgba(255, 255, 255, 0.16);
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-padding: 9 12 9 12;
+}
+
+.text-field:focused {
+    -fx-border-color: #f4d35e;
+    -fx-effect: dropshadow(gaussian, rgba(244, 211, 94, 0.3), 10, 0.1, 0, 0);
+}
+
+.combo-box {
+    -fx-background-color: rgba(255, 255, 255, 0.08);
+    -fx-background-radius: 10;
+    -fx-border-color: rgba(255, 255, 255, 0.16);
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-padding: 2 4 2 4;
+}
+
+.combo-box .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #f4fbf7;
+    -fx-padding: 6 8 6 8;
+}
+
+.combo-box .arrow {
+    -fx-background-color: #f4d35e;
+}
+
+.combo-box-popup .list-view {
+    -fx-background-color: #0b3d2e;
+    -fx-background-radius: 10;
+    -fx-border-color: rgba(244, 211, 94, 0.3);
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 18, 0.1, 0, 8);
+}
+
+.combo-box-popup .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: #e8f3ee;
+    -fx-padding: 7 10 7 10;
+}
+
+.combo-box-popup .list-cell:hover {
+    -fx-background-color: rgba(244, 211, 94, 0.16);
+}
+
+.combo-box-popup .list-cell:selected {
+    -fx-background-color: rgba(244, 211, 94, 0.28);
+    -fx-text-fill: #fff6d6;
+}
+
+/* =========================================================
+   Buttons
+   ========================================================= */
+.primary-button {
+    -fx-background-color: linear-gradient(to bottom, #ffe27a, #f4d35e);
+    -fx-text-fill: #14281f;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+    -fx-border-color: transparent;
+    -fx-border-width: 2;
+    -fx-padding: 10 20 10 20;
     -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(244, 211, 94, 0.25), 12, 0.1, 0, 4);
 }
 
 .primary-button:hover {
-    -fx-background-color: #ffe27a;
+    -fx-background-color: linear-gradient(to bottom, #fff0a6, #ffe27a);
+}
+
+.primary-button:pressed {
+    -fx-translate-y: 1;
+}
+
+.primary-button:focused {
+    -fx-border-color: #fff6d6;
 }
 
 .primary-button:disabled {
     -fx-opacity: 0.45;
 }
 
-.card-placeholder {
+.secondary-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #e8f3ee;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10;
+    -fx-border-color: rgba(232, 243, 238, 0.35);
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-padding: 10 18 10 18;
+    -fx-cursor: hand;
+}
+
+.secondary-button:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.08);
+    -fx-border-color: rgba(232, 243, 238, 0.6);
+}
+
+.secondary-button:focused {
+    -fx-border-color: #f4d35e;
+}
+
+.ghost-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #cfe3d9;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
     -fx-background-radius: 8;
+    -fx-border-color: rgba(232, 243, 238, 0.22);
     -fx-border-radius: 8;
+    -fx-border-width: 1;
+    -fx-padding: 7 14 7 14;
+    -fx-cursor: hand;
+}
+
+.ghost-button:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.08);
+    -fx-border-color: rgba(244, 211, 94, 0.5);
+    -fx-text-fill: #fff6d6;
+}
+
+.ghost-button:focused {
+    -fx-border-color: #f4d35e;
+}
+
+/* =========================================================
+   Game HUD
+   ========================================================= */
+.game-root {
+    -fx-background-color: radial-gradient(center 50% 40%, radius 82%, #14624a, #061f17);
+}
+
+.game-board {
+    -fx-background-color: transparent;
+}
+
+.top-bar {
+    -fx-background-color: rgba(2, 18, 13, 0.58);
+    -fx-border-color: transparent transparent rgba(244, 211, 94, 0.14) transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.brand-mark-small {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f4d35e;
+}
+
+.brand-sub {
+    -fx-font-size: 9px;
+    -fx-text-fill: #8fb3a3;
+}
+
+.metric-label {
+    -fx-font-size: 9px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #8fb3a3;
+}
+
+.sum-value {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f4d35e;
+}
+
+.sum-max {
+    -fx-font-size: 12px;
+    -fx-text-fill: #8fb3a3;
+}
+
+.sum-warning {
+    -fx-text-fill: #ffcf70;
+}
+
+.sum-danger {
+    -fx-text-fill: #ff8a80;
+}
+
+.sum-progress {
+    -fx-pref-height: 6px;
+    -fx-pref-width: 120px;
+}
+
+.sum-progress .track {
+    -fx-background-color: rgba(255, 255, 255, 0.12);
+    -fx-background-radius: 3;
+}
+
+.sum-progress .bar {
+    -fx-background-color: linear-gradient(to right, #7ee2a8, #f4d35e);
+    -fx-background-radius: 3;
+    -fx-background-insets: 0;
+}
+
+.sum-progress-warning .bar {
+    -fx-background-color: #ffcf70;
+}
+
+.sum-progress-danger .bar {
+    -fx-background-color: #ff8a80;
+}
+
+.status-label {
+    -fx-font-size: 13px;
+    -fx-text-fill: #dcefe6;
+}
+
+.status-human {
+    -fx-text-fill: #b9f5d0;
+}
+
+.status-machine {
+    -fx-text-fill: #ffd9a8;
+}
+
+.turn-dot {
+    -fx-font-size: 12px;
+    -fx-text-fill: #8fb3a3;
+}
+
+.turn-dot-human {
+    -fx-text-fill: #7ee2a8;
+}
+
+.turn-dot-machine {
+    -fx-text-fill: #f0a35e;
+}
+
+.thinking-indicator {
+    -fx-progress-color: #f4d35e;
+}
+
+.deck-value {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #e8f3ee;
+}
+
+/* =========================================================
+   Board
+   ========================================================= */
+.board-scroll,
+.board-scroll .viewport {
+    -fx-background-color: transparent;
+}
+
+.board-scroll {
+    -fx-background: transparent;
+    -fx-padding: 0;
+}
+
+.machine-panel {
+    -fx-background-color: rgba(2, 18, 13, 0.34);
+    -fx-background-radius: 14;
+    -fx-border-color: rgba(255, 255, 255, 0.08);
+    -fx-border-radius: 14;
+    -fx-border-width: 1;
+    -fx-padding: 6 10 8 10;
+}
+
+.machine-name {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #dcefe6;
+}
+
+.machine-count {
+    -fx-font-size: 10px;
+    -fx-text-fill: #8fb3a3;
+}
+
+.machine-eliminated {
+    -fx-opacity: 0.42;
+}
+
+.machine-eliminated .machine-name {
+    -fx-text-fill: #ffb3ad;
+}
+
+.table-area {
+    -fx-background-color: radial-gradient(center 50% 45%, radius 62%,
+        rgba(20, 98, 74, 0.62), rgba(2, 18, 13, 0.62));
+    -fx-background-radius: 26;
+    -fx-border-color: rgba(244, 211, 94, 0.2);
+    -fx-border-radius: 26;
+    -fx-border-width: 1;
+    -fx-padding: 12 48 12 48;
+    -fx-effect: innershadow(gaussian, rgba(0, 0, 0, 0.35), 20, 0.2, 0, 4);
+}
+
+.section-label {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #8fb3a3;
+}
+
+.table-card {
+    -fx-alignment: center;
+}
+
+.deck-button {
+    -fx-background-color: linear-gradient(to bottom right, #1d4ed8, #0f2a6b);
+    -fx-text-fill: #e8f0ff;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10;
+    -fx-border-color: #0b1f4d;
+    -fx-border-radius: 10;
+    -fx-border-width: 2;
+    -fx-padding: 14 18 14 18;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.4), 10, 0.1, 0, 4);
+}
+
+.deck-button:hover {
+    -fx-background-color: linear-gradient(to bottom right, #2f62f0, #173a8f);
+}
+
+.deck-button:disabled {
+    -fx-opacity: 0.5;
+}
+
+.deck-ready {
+    -fx-background-color: linear-gradient(to bottom right, #2fbf71, #147a45);
+    -fx-border-color: #7ee2a8;
+    -fx-effect: dropshadow(gaussian, rgba(126, 226, 168, 0.55), 18, 0.2, 0, 0);
+}
+
+/* =========================================================
+   Hands
+   ========================================================= */
+.hand-panel {
+    -fx-background-color: linear-gradient(to bottom,
+        rgba(2, 18, 13, 0.12), rgba(2, 18, 13, 0.6));
+    -fx-border-color: rgba(244, 211, 94, 0.14) transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+}
+
+.hand-box {
+    -fx-padding: 2 0 0 0;
+}
+
+.hand-locked {
+    -fx-opacity: 0.62;
+}
+
+.hand-count {
+    -fx-font-size: 10px;
+    -fx-text-fill: #8fb3a3;
+}
+
+/* =========================================================
+   Cards
+   ========================================================= */
+.card-placeholder {
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
     -fx-border-width: 1.5;
     -fx-alignment: center;
 }
 
 .card-face {
-    -fx-background-color: #fdfdf8;
-    -fx-border-color: #cfcfc4;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 8, 0, 0, 3);
+    -fx-background-color: linear-gradient(to bottom, #fffdf6, #f1ead8);
+    -fx-border-color: #d8d2c0;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 8, 0.1, 0, 3);
 }
 
 .card-face-red {
@@ -112,23 +504,125 @@
     -fx-text-fill: #1d1d1b;
 }
 
-.card-back {
-    -fx-background-color: linear-gradient(to bottom right, #1d4ed8, #0f2a6b);
-    -fx-border-color: #0b1f4d;
-    -fx-text-fill: #dbe6ff;
-    -fx-font-weight: bold;
-    -fx-font-size: 15px;
-}
-
 .card-rank {
-    -fx-font-size: 20px;
+    -fx-font-size: 22px;
     -fx-font-weight: bold;
 }
 
 .card-suit {
-    -fx-font-size: 26px;
+    -fx-font-size: 28px;
 }
 
-.hand .card-placeholder:hover {
+.card-back {
+    -fx-background-color: linear-gradient(to bottom right, #1d4ed8, #0f2a6b);
+    -fx-border-color: #0b1f4d;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 8, 0.1, 0, 3);
+}
+
+.card-back-label {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #dbe6ff;
+}
+
+.card-mini .card-rank {
+    -fx-font-size: 14px;
+}
+
+.card-mini .card-suit {
+    -fx-font-size: 18px;
+}
+
+.card-mini .card-back-label {
+    -fx-font-size: 10px;
+}
+
+.card-table .card-rank {
+    -fx-font-size: 28px;
+}
+
+.card-table .card-suit {
+    -fx-font-size: 36px;
+}
+
+.card-table {
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.5), 18, 0.15, 0, 8);
+}
+
+.card-playable {
+    -fx-cursor: hand;
+}
+
+.card-playable:hover {
     -fx-translate-y: -8;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 12, 0.15, 0, 6);
+}
+
+.card-playable:focused {
+    -fx-effect: dropshadow(gaussian, #f4d35e, 14, 0.5, 0, 0);
+}
+
+.card-blocked {
+    -fx-opacity: 0.55;
+}
+
+.card-inactive {
+    -fx-cursor: default;
+}
+
+.card-inactive:hover {
+    -fx-translate-y: 0;
+}
+
+/* =========================================================
+   Game over overlay
+   ========================================================= */
+.overlay-backdrop {
+    -fx-background-color: rgba(2, 14, 10, 0.78);
+}
+
+.overlay-card {
+    -fx-background-color: rgba(8, 42, 32, 0.98);
+    -fx-background-radius: 20;
+    -fx-border-color: rgba(244, 211, 94, 0.35);
+    -fx-border-radius: 20;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.65), 32, 0.2, 0, 16);
+}
+
+.overlay-kicker {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #8fb3a3;
+}
+
+.overlay-title {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #fff6d6;
+}
+
+.overlay-message {
+    -fx-font-size: 13px;
+    -fx-text-fill: #cfe3d9;
+    -fx-text-alignment: center;
+}
+
+/* =========================================================
+   Scrollbars
+   ========================================================= */
+.scroll-bar:vertical,
+.scroll-bar:horizontal {
+    -fx-background-color: transparent;
+}
+
+.scroll-bar .thumb {
+    -fx-background-color: rgba(255, 255, 255, 0.18);
+    -fx-background-radius: 5;
+}
+
+.scroll-bar .increment-button,
+.scroll-bar .decrement-button {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
 }

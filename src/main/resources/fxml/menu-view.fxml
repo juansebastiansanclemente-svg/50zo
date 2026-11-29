@@ -4,26 +4,86 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
 <BorderPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="co.edu.univalle.cincuentazo.controller.MenuController"
             stylesheets="@../css/styles.css" styleClass="menu-root">
     <center>
-        <VBox alignment="CENTER" spacing="14" maxWidth="380" styleClass="menu-card">
-            <padding>
-                <Insets top="32" right="32" bottom="32" left="32"/>
-            </padding>
-            <Label text="Cincuentazo" styleClass="title"/>
-            <Label text="Suma 50 sin pasarte y sé el último en pie" styleClass="subtitle"/>
-            <Label text="Tu nombre" styleClass="field-label"/>
-            <TextField fx:id="playerNameField" promptText="Jugador"/>
-            <Label text="Cuantas maquinas (1 a 3)" styleClass="field-label"/>
-            <ComboBox fx:id="machineCountCombo" maxWidth="Infinity"/>
-            <Button text="Iniciar partida" onAction="#onStartGame" maxWidth="Infinity"
-                    styleClass="primary-button"/>
-        </VBox>
+        <ScrollPane fx:id="menuScroll" fitToWidth="true" hbarPolicy="NEVER" vbarPolicy="AS_NEEDED" styleClass="menu-scroll">
+            <content>
+                <VBox fx:id="menuContent" alignment="CENTER" spacing="18">
+                    <padding>
+                        <Insets top="16" right="24" bottom="16" left="24"/>
+                    </padding>
+
+                    <VBox maxWidth="440" spacing="10" styleClass="menu-card">
+                        <padding>
+                            <Insets top="16" right="30" bottom="16" left="30"/>
+                        </padding>
+
+                        <HBox alignment="CENTER" spacing="10" styleClass="brand-row">
+                            <Label text="50ZO" styleClass="brand-mark"/>
+                            <HBox alignment="CENTER" spacing="4">
+                                <Label text="♥" styleClass="suit-red"/>
+                                <Label text="♦" styleClass="suit-red"/>
+                                <Label text="♣" styleClass="suit-black"/>
+                                <Label text="♠" styleClass="suit-black"/>
+                            </HBox>
+                        </HBox>
+
+                        <Label text="Cincuentazo" styleClass="title"
+                               maxWidth="Infinity" alignment="CENTER"/>
+                        <Label text="Suma 50 sin pasarte y sé el último en pie."
+                               styleClass="subtitle" wrapText="true"
+                               maxWidth="Infinity" alignment="CENTER"/>
+
+                        <Separator styleClass="menu-separator"/>
+
+                        <Label text="NUEVA PARTIDA" styleClass="section-title"/>
+
+                        <VBox spacing="4">
+                            <Label text="Tu nombre" styleClass="field-label"/>
+                            <TextField fx:id="playerNameField" promptText="Escribe tu nombre"/>
+                            <Label text="Si lo dejas vacío jugarás como «Jugador»."
+                                   styleClass="hint-label" wrapText="true"/>
+                        </VBox>
+
+                        <VBox spacing="4">
+                            <Label text="Rivales" styleClass="field-label"/>
+                            <ComboBox fx:id="machineCountCombo" maxWidth="Infinity"
+                                      styleClass="machine-combo"/>
+                            <Label text="Elige entre 1 y 3 máquinas." styleClass="hint-label"/>
+                        </VBox>
+
+                        <Label fx:id="formErrorLabel" styleClass="error-label"
+                               visible="false" managed="false" wrapText="true"/>
+
+                        <Button fx:id="startButton" text="Comenzar partida"
+                                onAction="#onStartGame" maxWidth="Infinity"
+                                styleClass="primary-button"/>
+
+                        <Separator styleClass="menu-separator"/>
+
+                        <VBox spacing="5">
+                            <Label text="CÓMO JUGAR" styleClass="section-title"/>
+                            <Label text="1. Juega una carta y roba otra para terminar tu turno."
+                                   styleClass="rule-label" wrapText="true"/>
+                            <Label text="2. No pases de 50: las figuras (J, Q, K) restan 10."
+                                   styleClass="rule-label" wrapText="true"/>
+                            <Label text="3. El último jugador en pie gana la partida."
+                                   styleClass="rule-label" wrapText="true"/>
+                        </VBox>
+
+                        <Label text="Java 17 · JavaFX 17" styleClass="footer-label"/>
+                    </VBox>
+                </VBox>
+            </content>
+        </ScrollPane>
     </center>
 </BorderPane>
