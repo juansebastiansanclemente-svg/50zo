@@ -4,15 +4,22 @@ import co.edu.univalle.cincuentazo.model.*;
 import co.edu.univalle.cincuentazo.model.exception.InvalidMoveException;
 import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 
 import java.io.InputStream;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.BooleanSupplier;
 
 /**
  * Controller for the main Cincuentazo game board.
@@ -20,6 +27,9 @@ import java.util.concurrent.ThreadLocalRandom;
  * card rendering, and game state transitions.
  */
 public class GameController {
+    private static final int CARD_WIDTH = 80;
+    private static final int CARD_HEIGHT = 115;
+
     @FXML
     private Label tableSumLabel;
     @FXML
@@ -66,12 +76,13 @@ public class GameController {
      * Evaluates whose turn it is, checks for automatic elimination if no valid moves exist,
      * and launches the background thread if a machine player is active.
      */
-
     private void evaluateCurrentTurn() {
         if (game.isGameOver()) {
             running = false;
-            Player winner = game.getWinner();
-            turnStatusLabel.setText("¡Juego terminado! Ganador: " + winner.getName());
+            Optional<Player> winner = game.getWinner();
+            turnStatusLabel.setText(winner
+                    .map(player -> "¡Juego terminado! Ganador: " + player.getName())
+                    .orElse("¡Juego terminado!"));
             disableHumanControls(true);
             return;
         }
@@ -89,13 +100,14 @@ public class GameController {
         if (current instanceof HumanPlayer) {
             waitingForDraw = false;
             turnStatusLabel.setText("Tu turno; selecciona una carta para jugar");
-            disableHumanControls(false);
+            setHumanTurnControls(true);
         } else if (current instanceof MachinePlayer machine) {
             disableHumanControls(true);
             turnStatusLabel.setText("Turno de: " + machine.getName() + "...");
             runMachineTurnThread(machine);
         }
     }
+
     /**
      * Handles the human player clicking a card in their hand (HU-3).
      *
@@ -106,16 +118,26 @@ public class GameController {
             return;
         }
 
+        Integer chosenValue = resolveCardValue(card);
+        if (chosenValue == null) {
+            return;
+        }
+
         try {
-            int chosenValue = resolveCardValue(card);
             game.playCard(human, card, chosenValue);
-            waitingForDraw = true;
-            turnStatusLabel.setText("Carta jugada. Ahora toma una carta del mazo.");
-            refreshUI();
         } catch (InvalidMoveException e) {
-            turnStatusLabel.setText("Jugada inválida: supera 50 (" + e.getMessage() + ")");
+            turnStatusLabel.setText("Jugada inválida: " + e.getMessage());
+            return;
+        }
+
+        waitingForDraw = true;
+        turnStatusLabel.setText("Carta jugada. Ahora toma una carta del mazo.");
+        refreshUI();
+        if (deckButton != null) {
+            deckButton.setDisable(false);
         }
     }
+
     /**
      * Handles the human player clicking the deck to draw a replacement card (HU-4).
      */
@@ -125,7 +147,13 @@ public class GameController {
             return;
         }
 
-        game.drawCard(human);
+        try {
+            game.drawCard(human);
+        } catch (IllegalStateException e) {
+            turnStatusLabel.setText("No se pudo robar: " + e.getMessage());
+            return;
+        }
+
         waitingForDraw = false;
         game.nextTurn();
         refreshUI();
@@ -135,6 +163,7 @@ public class GameController {
     /**
      * Executes a machine player's turn on a dedicated background thread (Thread #2),
      * waiting 2 to 4 seconds before playing a card and 2 to 4 seconds before drawing.
+     * Every model mutation is executed on the JavaFX application thread.
      *
      * @param machine the active MachinePlayer
      */
@@ -142,43 +171,33 @@ public class GameController {
         Thread machineThread = new Thread(() -> {
             try {
                 // Wait 2-4 seconds to choose and play a card (HU-3)
-                Thread.sleep(ThreadLocalRandom.current().nextInt(2000, 4001));
-                if (!running) return;
-
-                Optional<Move> chosenMove = machine.chooseMove(game.getTable());
-                if (chosenMove.isEmpty()) {
-                    Platform.runLater(() -> {
-                        game.eliminateCurrentPlayer();
-                        refreshUI();
-                        evaluateCurrentTurn();
-                    });
+                Thread.sleep(randomDelay());
+                if (!running) {
+                    return;
+                }
+                boolean played = runOnFxThread(() -> playMachineCard(machine));
+                if (!played) {
                     return;
                 }
 
-                Move move = chosenMove.get();
-                game.playCard(machine, move.card(), move.value());
-
-                Platform.runLater(() -> {
-                    turnStatusLabel.setText(machine.getName() + " jugó una carta.");
-                    refreshUI();
-                });
-
                 // Wait 2-4 seconds to draw a card from the deck (HU-4)
-                Thread.sleep(ThreadLocalRandom.current().nextInt(2000, 4001));
-                if (!running) return;
-
-                game.drawCard(machine);
-                game.nextTurn();
-
-                Platform.runLater(() -> {
+                Thread.sleep(randomDelay());
+                if (!running) {
+                    return;
+                }
+                runOnFxThread(() -> {
+                    if (!running || game.isGameOver()) {
+                        return true;
+                    }
+                    game.drawCard(machine);
+                    game.nextTurn();
                     refreshUI();
                     evaluateCurrentTurn();
+                    return true;
                 });
 
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
-            } catch (InvalidMoveException e) {
-                Platform.runLater(() -> turnStatusLabel.setText("Error en jugada de máquina: " + e.getMessage()));
             }
         }, "MachineTurn-Thread");
 
@@ -187,12 +206,69 @@ public class GameController {
     }
 
     /**
+     * Plays the machine's chosen card. Must run on the JavaFX application thread.
+     *
+     * @return true if a card was played, false if the machine was eliminated or the move failed
+     */
+    private boolean playMachineCard(MachinePlayer machine) {
+        if (!running || game.isGameOver()) {
+            return false;
+        }
+
+        Optional<Move> chosenMove = machine.chooseMove(game.getTable());
+        if (chosenMove.isEmpty()) {
+            game.eliminateCurrentPlayer();
+            refreshUI();
+            evaluateCurrentTurn();
+            return false;
+        }
+
+        Move move = chosenMove.get();
+        try {
+            game.playCard(machine, move.card(), move.value());
+        } catch (InvalidMoveException e) {
+            turnStatusLabel.setText("Error en jugada de máquina: " + e.getMessage());
+            return false;
+        }
+
+        turnStatusLabel.setText(machine.getName() + " jugó una carta.");
+        refreshUI();
+        return true;
+    }
+
+    private int randomDelay() {
+        return ThreadLocalRandom.current().nextInt(2000, 4001);
+    }
+
+    /**
+     * Runs an action on the JavaFX application thread and waits for it to finish,
+     * so the calling background thread can safely continue with the next step.
+     */
+    private boolean runOnFxThread(BooleanSupplier action) throws InterruptedException {
+        if (Platform.isFxApplicationThread()) {
+            return action.getAsBoolean();
+        }
+
+        AtomicBoolean result = new AtomicBoolean(false);
+        CountDownLatch latch = new CountDownLatch(1);
+        Platform.runLater(() -> {
+            try {
+                result.set(action.getAsBoolean());
+            } finally {
+                latch.countDown();
+            }
+        });
+        latch.await();
+        return result.get();
+    }
+
+    /**
      * Resolves the numeric value of a card played by the human, prompting a choice (1 or 10) for Aces.
      *
      * @param card the card being played
-     * @return the chosen numeric value
+     * @return the chosen numeric value, or null if the player cancelled the dialog
      */
-    private int resolveCardValue(Card card) {
+    private Integer resolveCardValue(Card card) {
         if (card.getRank() != Rank.ACE) {
             return card.getRank().getValue();
         }
@@ -200,13 +276,17 @@ public class GameController {
         dialog.setTitle("Valor del As");
         dialog.setHeaderText("Jugaste un As");
         dialog.setContentText("Elige el valor que deseas sumar (1 o 10):");
-        return dialog.showAndWait().orElse(1);
+        return dialog.showAndWait().orElse(null);
     }
 
     /**
      * Refreshes the table sum, top card image, human face-up hand, and machine face-down hands.
      */
     private void refreshUI() {
+        if (game == null) {
+            return;
+        }
+
         tableSumLabel.setText("Suma en mesa: " + game.getTable().getSum());
 
         Card topCard = game.getTable().getTopCard();
@@ -237,21 +317,83 @@ public class GameController {
      * @param faceUp    true to show card faces, false to show card backs
      */
     private void renderHand(HBox container, Player player, boolean faceUp) {
-        if (container == null) return;
+        if (container == null) {
+            return;
+        }
         container.getChildren().clear();
-        if (player.isEliminated()) return;
+        if (player.isEliminated()) {
+            return;
+        }
 
         for (Card card : player.getHand()) {
-            ImageView cardView = new ImageView(loadCardImage(card, faceUp));
-            cardView.setFitWidth(80);
-            cardView.setFitHeight(115);
-            cardView.setPreserveRatio(true);
-
+            Node cardNode = createCardNode(card, faceUp);
             if (faceUp) {
-                cardView.setOnMouseClicked(e -> onHumanCardClicked(card));
+                cardNode.setOnMouseClicked(e -> onHumanCardClicked(card));
             }
-            container.getChildren().add(cardView);
+            container.getChildren().add(cardNode);
         }
+    }
+
+    /**
+     * Builds the visual node for a card. Uses the PNG asset when available and falls
+     * back to a text-based card so the game stays playable without images.
+     */
+    private Node createCardNode(Card card, boolean faceUp) {
+        Image image = loadCardImage(card, faceUp);
+        if (image != null) {
+            ImageView cardView = new ImageView(image);
+            cardView.setFitWidth(CARD_WIDTH);
+            cardView.setFitHeight(CARD_HEIGHT);
+            cardView.setPreserveRatio(true);
+            return cardView;
+        }
+
+        StackPane placeholder = new StackPane();
+        placeholder.setPrefSize(CARD_WIDTH, CARD_HEIGHT);
+        placeholder.setMinSize(CARD_WIDTH, CARD_HEIGHT);
+        placeholder.setMaxSize(CARD_WIDTH, CARD_HEIGHT);
+        placeholder.getStyleClass().add("card-placeholder");
+
+        if (!faceUp) {
+            placeholder.getStyleClass().add("card-back");
+            placeholder.getChildren().add(new Label("50ZO"));
+            return placeholder;
+        }
+
+        placeholder.getStyleClass().add("card-face");
+        boolean red = card.getSuit() == Suit.HEARTS || card.getSuit() == Suit.DIAMONDS;
+        String colorClass = red ? "card-face-red" : "card-face-black";
+
+        Label rankLabel = new Label(rankLabel(card.getRank()));
+        rankLabel.getStyleClass().addAll("card-rank", colorClass);
+        Label suitLabel = new Label(suitSymbol(card.getSuit()));
+        suitLabel.getStyleClass().addAll("card-suit", colorClass);
+
+        VBox content = new VBox(rankLabel, suitLabel);
+        content.setAlignment(Pos.CENTER);
+        placeholder.getChildren().add(content);
+        return placeholder;
+    }
+
+    private String rankLabel(Rank rank) {
+        return switch (rank) {
+            case ACE -> "A";
+            case JACK -> "J";
+            case QUEEN -> "Q";
+            case KING -> "K";
+            case NINE -> "9";
+            case TEN -> "10";
+            default -> String.valueOf(rank.getValue());
+        };
+    }
+
+    private String suitSymbol(Suit suit) {
+        return switch (suit) {
+            case HEARTS -> "♥";
+            case DIAMONDS -> "♦";
+            case CLUBS -> "♣";
+            case SPADES -> "♠";
+        };
     }
 
     /**
@@ -275,7 +417,23 @@ public class GameController {
      * @param disable true to disable controls, false to enable
      */
     private void disableHumanControls(boolean disable) {
-        if (humanHandBox != null) humanHandBox.setDisable(disable);
-        if (deckButton != null) deckButton.setDisable(disable);
+        if (humanHandBox != null) {
+            humanHandBox.setDisable(disable);
+        }
+        if (deckButton != null) {
+            deckButton.setDisable(disable);
+        }
+    }
+
+    /**
+     * Enables the human hand and keeps the deck disabled until a card has been played.
+     */
+    private void setHumanTurnControls(boolean enabled) {
+        if (humanHandBox != null) {
+            humanHandBox.setDisable(!enabled);
+        }
+        if (deckButton != null) {
+            deckButton.setDisable(!enabled || !waitingForDraw);
+        }
     }
 }

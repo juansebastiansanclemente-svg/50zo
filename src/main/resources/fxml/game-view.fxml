@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="co.edu.univalle.cincuentazo.controller.GameController"
+            stylesheets="@../css/styles.css" styleClass="game-root">
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="16" styleClass="top-bar">
+            <padding>
+                <Insets top="12" right="16" bottom="12" left="16"/>
+            </padding>
+            <Label fx:id="tableSumLabel" text="Suma en mesa: 0" styleClass="sum-label"/>
+            <Label fx:id="turnStatusLabel" text=" " styleClass="status-label" HBox.hgrow="ALWAYS"/>
+        </HBox>
+    </top>
+
+    <center>
+        <VBox alignment="CENTER" spacing="8">
+            <padding>
+                <Insets top="8" right="16" bottom="8" left="16"/>
+            </padding>
+            <HBox fx:id="machine1HandBox" alignment="CENTER" spacing="-25"/>
+            <HBox fx:id="machine2HandBox" alignment="CENTER" spacing="-25"/>
+            <HBox fx:id="machine3HandBox" alignment="CENTER" spacing="-25"/>
+            <HBox alignment="CENTER" spacing="24" styleClass="table-area">
+                <padding>
+                    <Insets top="8" bottom="8"/>
+                </padding>
+                <ImageView fx:id="topTableCardImage" fitWidth="110" fitHeight="160" preserveRatio="true"/>
+                <Button fx:id="deckButton" text="Robar carta" styleClass="primary-button"/>
+            </HBox>
+        </VBox>
+    </center>
+
+    <bottom>
+        <HBox fx:id="humanHandBox" alignment="CENTER" spacing="8" styleClass="hand">
+            <padding>
+                <Insets top="16" right="16" bottom="20" left="16"/>
+            </padding>
+        </HBox>
+    </bottom>
+</BorderPane>
