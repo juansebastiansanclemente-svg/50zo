@@ -39,8 +39,7 @@ public class Game {
             }
         }
         Card first = deck.draw();
-        // The opening card never leaves the table sum below zero.
-        table.place(first, Math.max(0, first.getRank().getValue()));
+        table.place(first, first.getRank().getValue());
     }
 
     public Player getCurrentPlayer() {
