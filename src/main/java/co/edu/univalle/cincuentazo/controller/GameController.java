@@ -6,15 +6,13 @@ import co.edu.univalle.cincuentazo.model.HumanPlayer;
 import co.edu.univalle.cincuentazo.model.MachinePlayer;
 import co.edu.univalle.cincuentazo.model.Move;
 import co.edu.univalle.cincuentazo.model.Player;
-import co.edu.univalle.cincuentazo.model.Rank;
-import co.edu.univalle.cincuentazo.model.Suit;
 import co.edu.univalle.cincuentazo.model.exception.InvalidMoveException;
+import co.edu.univalle.cincuentazo.view.CardView;
+import co.edu.univalle.cincuentazo.view.HandView;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.geometry.Pos;
-import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -25,9 +23,6 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
-import javafx.scene.input.KeyCode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -35,11 +30,8 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ThreadLocalRandom;
@@ -53,12 +45,6 @@ import java.util.function.BooleanSupplier;
  * card rendering, and game state transitions.
  */
 public class GameController {
-    private static final int HUMAN_CARD_WIDTH = 80;
-    private static final int HUMAN_CARD_HEIGHT = 115;
-    private static final int MACHINE_CARD_WIDTH = 50;
-    private static final int MACHINE_CARD_HEIGHT = 72;
-    private static final int TABLE_CARD_WIDTH = 96;
-    private static final int TABLE_CARD_HEIGHT = 138;
     private static final int MAX_SUM = 50;
     private static final long FX_TIMEOUT_SECONDS = 10;
 
@@ -127,8 +113,6 @@ public class GameController {
     private Label gameOverTitle;
     @FXML
     private Label gameOverMessage;
-
-    private final Map<String, Optional<Image>> imageCache = new HashMap<>();
 
     private Game game;
     private boolean waitingForDraw;
@@ -442,13 +426,14 @@ public class GameController {
         Card topCard = game.getTable().getTopCard();
         if (topCard != null && topTableCardBox != null) {
             topTableCardBox.getChildren().setAll(
-                    createCardNode(topCard, true, TABLE_CARD_WIDTH, TABLE_CARD_HEIGHT));
+                    new CardView(topCard, true, CardView.TABLE_WIDTH, CardView.TABLE_HEIGHT));
         }
 
         List<Player> players = game.getPlayers();
         Player human = getHumanPlayer();
         if (human != null) {
-            renderHand(humanHandBox, human, true, HUMAN_CARD_WIDTH, HUMAN_CARD_HEIGHT);
+            renderHand(humanHandBox, human, true,
+                    CardView.HUMAN_WIDTH, CardView.HUMAN_HEIGHT);
         }
         updateMachinePanel(1, machine1Panel, machine1NameLabel, machine1CountLabel,
                 machine1HandBox, players);
@@ -515,7 +500,8 @@ public class GameController {
             if (panel != null) {
                 panel.getStyleClass().remove("machine-eliminated");
             }
-            renderHand(handBox, player, false, MACHINE_CARD_WIDTH, MACHINE_CARD_HEIGHT);
+            renderHand(handBox, player, false,
+                    CardView.MACHINE_WIDTH, CardView.MACHINE_HEIGHT);
         }
     }
 
@@ -551,170 +537,14 @@ public class GameController {
      * @param width     card width in pixels
      * @param height    card height in pixels
      */
-    private void renderHand(HBox container, Player player, boolean faceUp, int width, int height) {
-        if (container == null) {
-            return;
-        }
-        container.getChildren().clear();
-        if (player.isEliminated()) {
-            return;
-        }
-
+    private void renderHand(HBox container, Player player, boolean faceUp,
+                            double width, double height) {
         boolean interactive = faceUp && !waitingForDraw
                 && game.getCurrentPlayer() instanceof HumanPlayer;
-
-        for (Card card : player.getHand()) {
-            Node cardNode = createCardNode(card, faceUp, width, height);
-            if (faceUp) {
-                boolean playable = card.getPossibleValues().stream()
-                        .anyMatch(value -> game.getTable().canPlay(value));
-                if (playable) {
-                    cardNode.getStyleClass().add("card-playable");
-                    cardNode.setFocusTraversable(true);
-                    cardNode.setOnMouseClicked(event -> onHumanCardClicked(card));
-                    cardNode.setOnKeyPressed(event -> {
-                        if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.SPACE) {
-                            onHumanCardClicked(card);
-                            event.consume();
-                        }
-                    });
-                } else if (interactive) {
-                    cardNode.getStyleClass().add("card-blocked");
-                }
-                if (!interactive) {
-                    cardNode.getStyleClass().add("card-inactive");
-                }
-                String state = !interactive
-                        ? ". En tu mano."
-                        : playable ? ". Disponible para jugar." : ". No se puede jugar ahora.";
-                cardNode.setAccessibleRole(playable ? AccessibleRole.BUTTON : AccessibleRole.TEXT);
-                cardNode.setAccessibleText(cardDescription(card) + state);
-            }
-            container.getChildren().add(cardNode);
-        }
-    }
-
-    /**
-     * Builds the visual node for a card. Uses the PNG asset when available and falls
-     * back to a text-based card so the game stays playable without images.
-     */
-    private Node createCardNode(Card card, boolean faceUp, int width, int height) {
-        StackPane container = new StackPane();
-        container.setPrefSize(width, height);
-        container.setMinSize(width, height);
-        container.setMaxSize(width, height);
-        container.getStyleClass().add("card-placeholder");
-        if (width <= MACHINE_CARD_WIDTH) {
-            container.getStyleClass().add("card-mini");
-        } else if (width >= TABLE_CARD_WIDTH) {
-            container.getStyleClass().add("card-table");
-        }
-
-        if (!faceUp) {
-            Image back = loadCardImage(card, false);
-            if (back != null) {
-                container.getStyleClass().add("card-image");
-                container.getChildren().add(imageView(back, width, height));
-            } else {
-                container.getStyleClass().add("card-back");
-                Label backLabel = new Label("50ZO");
-                backLabel.getStyleClass().add("card-back-label");
-                container.getChildren().add(backLabel);
-            }
-            return container;
-        }
-
-        Image face = loadCardImage(card, true);
-        if (face != null) {
-            container.getStyleClass().add("card-image");
-            container.getChildren().add(imageView(face, width, height));
-            return container;
-        }
-
-        container.getStyleClass().add("card-face");
-        boolean red = card.getSuit() == Suit.HEARTS || card.getSuit() == Suit.DIAMONDS;
-        String colorClass = red ? "card-face-red" : "card-face-black";
-
-        Label rankLabel = new Label(rankLabel(card.getRank()));
-        rankLabel.getStyleClass().addAll("card-rank", colorClass);
-        Label suitLabel = new Label(suitSymbol(card.getSuit()));
-        suitLabel.getStyleClass().addAll("card-suit", colorClass);
-
-        VBox content = new VBox(rankLabel, suitLabel);
-        content.setAlignment(Pos.CENTER);
-        container.getChildren().add(content);
-        return container;
-    }
-
-    private ImageView imageView(Image image, int width, int height) {
-        ImageView view = new ImageView(image);
-        view.setFitWidth(width);
-        view.setFitHeight(height);
-        view.setPreserveRatio(true);
-        return view;
-    }
-
-    private String rankLabel(Rank rank) {
-        return switch (rank) {
-            case ACE -> "A";
-            case JACK -> "J";
-            case QUEEN -> "Q";
-            case KING -> "K";
-            case NINE -> "9";
-            case TEN -> "10";
-            default -> String.valueOf(rank.getValue());
-        };
-    }
-
-    private String suitSymbol(Suit suit) {
-        return switch (suit) {
-            case HEARTS -> "♥";
-            case DIAMONDS -> "♦";
-            case CLUBS -> "♣";
-            case SPADES -> "♠";
-        };
-    }
-
-    private String cardDescription(Card card) {
-        String rank = switch (card.getRank()) {
-            case ACE -> "As";
-            case JACK -> "Jota";
-            case QUEEN -> "Reina";
-            case KING -> "Rey";
-            case NINE -> "Nueve";
-            case TEN -> "Diez";
-            default -> String.valueOf(card.getRank().getValue());
-        };
-        String suit = switch (card.getSuit()) {
-            case HEARTS -> "corazones";
-            case DIAMONDS -> "diamantes";
-            case CLUBS -> "tréboles";
-            case SPADES -> "espadas";
-        };
-        return rank + " de " + suit;
-    }
-
-    /**
-     * Loads a card image from resources/images/cards/, caching the result so a refresh
-     * does not decode the same file again.
-     *
-     * @param card   the card to load
-     * @param faceUp true for the card face, false for the back image
-     * @return the loaded JavaFX Image, or null if not found
-     */
-    private Image loadCardImage(Card card, boolean faceUp) {
-        String path = faceUp
-                ? "/images/cards/" + card.getRank() + "_" + card.getSuit() + ".png"
-                : "/images/cards/BACK.png";
-        return imageCache.computeIfAbsent(path, this::readImage).orElse(null);
-    }
-
-    private Optional<Image> readImage(String path) {
-        try (InputStream stream = getClass().getResourceAsStream(path)) {
-            return stream == null ? Optional.empty() : Optional.of(new Image(stream));
-        } catch (IOException e) {
-            return Optional.empty();
-        }
+        HandView.render(container, player, faceUp, width, height, interactive,
+                card -> card.getPossibleValues().stream()
+                        .anyMatch(value -> game.getTable().canPlay(value)),
+                this::onHumanCardClicked);
     }
 
     private void updateTurnStyle(String type) {

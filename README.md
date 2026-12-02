@@ -34,6 +34,11 @@ src/main/java/co/edu/univalle/
 └── cincuentazo/
     ├── model/                       # Cartas, baraja, mesa, jugadores y partida
     │   └── exception/               # Excepciones propias del dominio
+    ├── view/                        # Componentes y cargadores de las vistas
+    │   ├── MenuView.java            # Carga menu-view.fxml
+    │   ├── GameView.java            # Carga game-view.fxml
+    │   ├── CardView.java            # Componente visual de una carta
+    │   └── HandView.java            # Render de la mano de un jugador
     └── controller/                  # Controladores de las vistas FXML
 src/main/resources/
 ├── fxml/                            # menu-view.fxml y game-view.fxml
