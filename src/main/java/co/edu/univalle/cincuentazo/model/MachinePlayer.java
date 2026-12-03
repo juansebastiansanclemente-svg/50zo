@@ -4,12 +4,30 @@ import java.util.List;
 import java.util.Optional;
 
 
+/**
+ * Creates a machine player.
+ *
+ * @param name the name shown for this player
+ */
+
 public class MachinePlayer extends Player {
 
+    /**
+     * Creates a machine player.
+     *
+     * @param name the name shown for this player
+     */
 
     public MachinePlayer(String name) {
         super(name);
     }
+
+    /**
+     * Chooses the valid move with the highest value, so the table sum grows as fast as possible.
+     *
+     * @param table the table whose sum limits the play
+     * @return the chosen move, or empty if no card fits and the player must be eliminated
+     */
 
     public Optional<Move> chooseMove(Table table) {
         List<Move> moves = getPlayableMoves(table);
