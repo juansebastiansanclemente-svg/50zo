@@ -25,6 +25,15 @@ public class Game {
     private int currentIndex;
     private boolean mustDraw;
 
+    /**
+     * Creates a match: one human player plus the requested machines, 4 cards for each
+     * player and one random card from the deck as the opening card of the table.
+     *
+     * @param humanName    the name of the human player
+     * @param machineCount how many machines play, from 1 to 3
+     * @throws InvalidMachineCountException if the number of machines is not between 1 and 3
+     */
+
     public Game(String humanName, int machineCount) {
         if (machineCount < MIN_MACHINES || machineCount > MAX_MACHINES) {
             throw new InvalidMachineCountException("El numero de maquinas debe estar entre 1 y 3");
@@ -42,13 +51,25 @@ public class Game {
         table.place(first, first.getRank().getValue());
     }
 
+    /**
+     * @return the player whose turn it is
+     */
+
     public Player getCurrentPlayer() {
         return players.get(currentIndex);
     }
 
+    /**
+     * @return an unmodifiable copy of the list of players, the human one first
+     */
+
     public List<Player> getPlayers() {
         return List.copyOf(players);
     }
+
+    /**
+     * @return the table of this match, with the played cards and the sum
+     */
 
     public Table getTable() {
         return table;
@@ -133,6 +154,10 @@ public class Game {
         deck.addToBottom(player.eliminate());
         advanceTurn();
     }
+
+    /**
+     * @return {@code true} when at most one player is still in the match
+     */
 
     public boolean isGameOver() {
         return countActivePlayers() <= 1;
