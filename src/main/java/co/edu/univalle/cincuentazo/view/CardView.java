@@ -21,26 +21,41 @@ import java.util.Optional;
  *
  * <p>It renders the card face or back using the PNG assets when they are available
  * and falls back to a text-based design so the game stays playable without images.
- * It also centralizes the card dimensions used by the board.</p>
+ * The class also centralizes the card dimensions used by the board and exposes
+ * static helpers to describe a card for accessibility tools.</p>
+ *
+ * @see HandView
  */
 public class CardView extends StackPane {
 
+    /** Width in pixels of a card in the human player's hand. */
     public static final double HUMAN_WIDTH = 80;
+    /** Height in pixels of a card in the human player's hand. */
     public static final double HUMAN_HEIGHT = 115;
+    /** Width in pixels of a card shown in a machine player's hand. */
     public static final double MACHINE_WIDTH = 50;
+    /** Height in pixels of a card shown in a machine player's hand. */
     public static final double MACHINE_HEIGHT = 72;
+    /** Width in pixels of the top card on the table. */
     public static final double TABLE_WIDTH = 96;
+    /** Height in pixels of the top card on the table. */
     public static final double TABLE_HEIGHT = 138;
 
+    /** Cache of decoded card images keyed by their classpath resource path. */
     private static final Map<String, Optional<Image>> IMAGE_CACHE = new HashMap<>();
 
+    /** The model card represented by this node. */
     private final Card card;
 
     /**
      * Builds the visual representation of a card.
      *
-     * @param card   the card to render
-     * @param faceUp true to show the face, false to show the back
+     * <p>The constructor fixes the node size, adds the base {@code card-placeholder}
+     * style class plus the size-specific class ({@code card-mini} or {@code card-table}),
+     * and then renders either the face or the back.</p>
+     *
+     * @param card   the card to render; must not be {@code null}
+     * @param faceUp {@code true} to show the face, {@code false} to show the back
      * @param width  card width in pixels
      * @param height card height in pixels
      */
@@ -63,10 +78,22 @@ public class CardView extends StackPane {
         }
     }
 
+    /**
+     * Returns the model card represented by this view.
+     *
+     * @return the card shown by this node
+     */
     public Card getCard() {
         return card;
     }
 
+    /**
+     * Renders the card back, preferring the {@code BACK.png} asset and falling back
+     * to a text-based back when the image is missing.
+     *
+     * @param width  card width in pixels
+     * @param height card height in pixels
+     */
     private void renderBack(double width, double height) {
         Image back = loadImage(false);
         if (back != null) {
@@ -80,6 +107,13 @@ public class CardView extends StackPane {
         getChildren().add(backLabel);
     }
 
+    /**
+     * Renders the card face, preferring the PNG asset and falling back to a text-based
+     * design with the rank and suit when the image is missing.
+     *
+     * @param width  card width in pixels
+     * @param height card height in pixels
+     */
     private void renderFace(double width, double height) {
         Image face = loadImage(true);
         if (face != null) {
@@ -102,6 +136,14 @@ public class CardView extends StackPane {
         getChildren().add(content);
     }
 
+    /**
+     * Creates an {@link ImageView} scaled to the requested card size.
+     *
+     * @param image  source image
+     * @param width  target width in pixels
+     * @param height target height in pixels
+     * @return the configured image view
+     */
     private ImageView imageView(Image image, double width, double height) {
         ImageView view = new ImageView(image);
         view.setFitWidth(width);
@@ -113,6 +155,9 @@ public class CardView extends StackPane {
     /**
      * Loads a card image from {@code resources/images/cards/}, caching the result so a
      * refresh does not decode the same file again.
+     *
+     * @param faceUp {@code true} for the card face, {@code false} for the back
+     * @return the cached image, or {@code null} when the resource is missing
      */
     private Image loadImage(boolean faceUp) {
         String path = faceUp
@@ -121,6 +166,12 @@ public class CardView extends StackPane {
         return IMAGE_CACHE.computeIfAbsent(path, CardView::readImage).orElse(null);
     }
 
+    /**
+     * Reads an image from the classpath.
+     *
+     * @param path absolute classpath path of the image
+     * @return the decoded image, or an empty optional when it cannot be read
+     */
     private static Optional<Image> readImage(String path) {
         try (InputStream stream = CardView.class.getResourceAsStream(path)) {
             return stream == null ? Optional.empty() : Optional.of(new Image(stream));
@@ -130,7 +181,10 @@ public class CardView extends StackPane {
     }
 
     /**
-     * @return the short label printed on the card (A, 2..10, J, Q, K)
+     * Returns the short label printed on the card.
+     *
+     * @param rank the card rank
+     * @return the label ({@code A}, {@code 2}..{@code 10}, {@code J}, {@code Q} or {@code K})
      */
     public static String rankLabel(Rank rank) {
         return switch (rank) {
@@ -145,7 +199,10 @@ public class CardView extends StackPane {
     }
 
     /**
-     * @return the suit symbol for the given suit
+     * Returns the Unicode symbol for a suit.
+     *
+     * @param suit the card suit
+     * @return the suit symbol ({@code ♥}, {@code ♦}, {@code ♣} or {@code ♠})
      */
     public static String suitSymbol(Suit suit) {
         return switch (suit) {
@@ -160,7 +217,7 @@ public class CardView extends StackPane {
      * Builds a human-readable description of a card for accessibility tools.
      *
      * @param card the card to describe
-     * @return a description such as "As de corazones"
+     * @return a description such as {@code "As de corazones"}
      */
     public static String describe(Card card) {
         String rank = switch (card.getRank()) {

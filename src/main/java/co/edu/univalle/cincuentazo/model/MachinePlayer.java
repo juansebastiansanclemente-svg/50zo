@@ -5,9 +5,9 @@ import java.util.Optional;
 
 
 /**
- * Creates a machine player.
+ * Machine-controlled Cincuentazo player.
  *
- * @param name the name shown for this player
+ * <p>It chooses the valid move with the highest value from its hand.</p>
  */
 
 public class MachinePlayer extends Player {
