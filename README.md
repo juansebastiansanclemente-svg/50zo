@@ -35,7 +35,7 @@ el 9 vale 0 y el As puede valer 1 o 10.
 
 ```bash
 # Clonar el repositorio 
-git clone [https://github.com/juansebastiansanclemente-svg/50zo.git](https://github.com/juansebastiansanclemente-svg/50zo.git)
+git clone https://github.com/juansebastiansanclemente-svg/50zo.git
 cd 50zo
 
 # Compilar

@@ -55,6 +55,12 @@ public class MenuController {
             machineCountCombo.getItems().setAll(1, 2, 3);
             machineCountCombo.getSelectionModel().selectFirst();
             machineCountCombo.setConverter(new StringConverter<>() {
+                /**
+                 * Converts the selected machine count into a readable label for the combo box.
+                 *
+                 * @param value number of AI opponents selected
+                 * @return formatted label describing the opponent count, or an empty string if null
+                 */
                 @Override
                 public String toString(Integer value) {
                     if (value == null) {
@@ -62,7 +68,12 @@ public class MenuController {
                     }
                     return value == 1 ? "1 máquina" : value + " máquinas";
                 }
-
+                /**
+                 * Parses a combo box label into an opponent count (unused since the combo box is non-editable).
+                 *
+                 * @param text displayed label text
+                 * @return always {@code null} because direct text entry is disabled
+                 */
                 @Override
                 public Integer fromString(String text) {
                     return null;
