@@ -18,7 +18,6 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
-import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ProgressIndicator;
@@ -373,11 +372,10 @@ public class GameController {
     }
 
     /**
-     * Resolves the numeric value of a card played by the human, prompting a choice
-     * only when more than one value is valid. Aces can be worth 1 or 10.
+     * Resolves the numeric value of a card played by the human.
      *
      * @param card the card being played
-     * @return the chosen numeric value, or null if the card cannot be played or the player cancelled
+     * @return the card value, or null if the card cannot be played without passing 50
      */
     private Integer resolveCardValue(Card card) {
         List<Integer> validValues = card.getPossibleValues().stream()
@@ -388,16 +386,7 @@ public class GameController {
             turnStatusLabel.setText("Esa carta no se puede jugar: la suma superaría 50.");
             return null;
         }
-        if (validValues.size() == 1) {
-            return validValues.get(0);
-        }
-
-        ChoiceDialog<Integer> dialog = new ChoiceDialog<>(validValues.get(0), validValues);
-        dialog.setTitle("Valor del As");
-        dialog.setHeaderText("Jugaste un As");
-        dialog.setContentText("Elige el valor que deseas sumar:");
-        initOwner(dialog);
-        return dialog.showAndWait().orElse(null);
+        return validValues.get(0);
     }
 
     /**
@@ -720,13 +709,6 @@ public class GameController {
         Window owner = getWindow();
         if (owner != null) {
             alert.initOwner(owner);
-        }
-    }
-
-    private void initOwner(ChoiceDialog<?> dialog) {
-        Window owner = getWindow();
-        if (owner != null) {
-            dialog.initOwner(owner);
         }
     }
 

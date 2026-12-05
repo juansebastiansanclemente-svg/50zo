@@ -39,15 +39,12 @@ public class Card {
     }
 
     /**
-     * Returns the amounts this card can add to the table sum.
+     * Returns the amount this card adds to the table sum.
      *
-     * @return {@code [1, 10]} for an Ace, otherwise a single value taken from its rank
+     * @return a single-element list with the value of this card's rank
      */
 
     public List<Integer> getPossibleValues() {
-        if (rank == Rank.ACE) {
-            return List.of(1, 10);
-        }
         return List.of(rank.getValue());
     }
 }

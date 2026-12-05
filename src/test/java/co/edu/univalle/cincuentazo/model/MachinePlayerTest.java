@@ -12,8 +12,8 @@ public class MachinePlayerTest {
         machine.addCard(new Card(Suit.HEARTS, Rank.SEVEN));
         machine.addCard(new Card(Suit.SPADES, Rank.ACE));
         Move move = machine.chooseMove(new Table()).orElseThrow();
-        assertEquals(10, move.value());
-        assertEquals(Rank.ACE, move.card().getRank());
+        assertEquals(7, move.value());
+        assertEquals(Rank.SEVEN, move.card().getRank());
     }
 
     @Test

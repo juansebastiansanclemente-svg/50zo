@@ -19,7 +19,7 @@ public class Table {
      * Places a card on top of the pile and adds its value to the sum.
      *
      * @param card  the card being played
-     * @param value the amount it adds to the sum (an Ace can be 1 or 10)
+     * @param value the amount it adds to the sum
      */
 
     public void place(Card card, int value) {

@@ -87,7 +87,7 @@ public class Game {
      *
      * @param player the player making the move
      * @param card   the card to play
-     * @param value  the value chosen for the card (1 or 10 for an Ace)
+     * @param value  the value the card adds to the table sum
      * @throws InvalidMoveException if it is not the player's turn, the player must
      *                              draw first, the card is not in their hand, the
      *                              value is not valid or the sum would exceed 50

@@ -128,7 +128,7 @@ public class GameTest {
         Player human = game.getCurrentPlayer();
         Card card = human.getHand().get(0);
 
-        int invalidValue = card.getRank() == Rank.ACE ? 5 : card.getRank().getValue() + 1;
+        int invalidValue = card.getRank() == Rank.ACE ? 1 : card.getRank().getValue() + 1;
 
         assertThrows(InvalidMoveException.class, () -> game.playCard(human, card, invalidValue));
     }

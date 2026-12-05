@@ -99,7 +99,7 @@ public abstract class Player {
     }
 
     /**
-     * Lists every valid move for the current hand. An Ace that fits as 1 and as 10 appears twice.
+     * Lists every valid move for the current hand.
      *
      * @param table the table whose sum limits the play
      * @return the valid moves, empty if the player has no possible play

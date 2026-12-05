@@ -8,9 +8,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class CardTest {
     @Test
-    void aceCanBeOneOrTen() {
+    void aceAddsFive() {
         Card ace = new Card(Suit.SPADES, Rank.ACE);
-        assertEquals(List.of(1, 10), ace.getPossibleValues());
+        assertEquals(List.of(5), ace.getPossibleValues());
     }
 
     @Test

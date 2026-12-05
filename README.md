@@ -6,7 +6,7 @@
 
 Juego de cartas **Cincuentazo** implementado en Java 17 con JavaFX 17 y Maven.
 El objetivo es sumar 50 puntos en la mesa sin pasarse: las figuras (J, Q, K) restan 10,
-el 9 vale 0 y el As puede valer 1 o 10.
+el 9 vale 0 y el As suma 5.
 
 ## Integrantes:
 * Juan David Silva Restrepo - 2535562
@@ -93,7 +93,7 @@ para que el juego siga siendo funcional.
 El diseño de la interfaz se guió por heurísticas de Nielsen:
 1. **Visibilidad del estado del sistema**: El tablero muestra en tiempo real la suma acumulada de la mesa, la carta superior jugada, el estado del mazo y mensajes claros sobre el turno activo o eliminaciones.
 2. **Coincidencia entre el sistema y el mundo real**: Se emplean cartas visuales tradicionales, mazos boca arriba/boca abajo y controles directos e intuitivos tanto por clic como por teclado.
-3. **Prevención de errores**: Durante el turno de las máquinas o mientras se elige el valor de un As (1 o 10), los controles del jugador humano se deshabilitan temporalmente para evitar jugadas fuera de turno.
+3. **Prevención de errores**: Durante el turno de las máquinas, los controles del jugador humano se deshabilitan temporalmente para evitar jugadas fuera de turno.
 4. **Consistencia y estándares**: Los estilos visuales se centralizaron en hojas de estilo CSS manteniendo uniformidad entre la pantalla de menú y el tablero de juego.
 
 ## Estado del proyecto
@@ -111,9 +111,6 @@ El diseño de la interfaz se guió por heurísticas de Nielsen:
 
 - **Tablero de juego:**
   ![Tablero de juego](screenshots/table.png)
-
-- **Selección de valor del As (`1` o `10`):**
-  ![Selección de valor del As](screenshots/ace_card.png)
 
 - **Pantalla de victoria:**
   ![Pantalla de victoria](screenshots/victory.png)

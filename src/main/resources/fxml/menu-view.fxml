@@ -74,7 +74,7 @@
                             <Label text="CÓMO JUGAR" styleClass="section-title"/>
                             <Label text="1. Juega una carta y roba otra para terminar tu turno."
                                    styleClass="rule-label" wrapText="true"/>
-                            <Label text="2. No pases de 50: las figuras (J, Q, K) restan 10."
+                            <Label text="2. No pases de 50: las figuras (J, Q, K) restan 10 y el As suma 5."
                                    styleClass="rule-label" wrapText="true"/>
                             <Label text="3. El último jugador en pie gana la partida."
                                    styleClass="rule-label" wrapText="true"/>
